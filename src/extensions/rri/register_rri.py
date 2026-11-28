@@ -54,7 +54,7 @@ def _profile() -> dict:
 
 def register(registry: ExtensionRegistry) -> None:
     """Registers every part of the extension in the pipeline: its schema, the data model, the OpenAPI fragment and the
-    handlers of its request contact paths, the mapper of the request contacts of a domain, the one of the request templates of an organisation, the mapper of its message types, its part of the RRI backend, the
+    handlers of its request contact paths, the mapper of the request contacts of a domain, the one of the request templates of an organisation, the mapper of its message types, the
     leaves it adds to the backend profile, and the RPP presets that offer it (the preset `rri`, and `rri-strict` with the DENIC RRI profile applied) with the profile."""
     CONTACT_MEMBERS.add(ContactVerificationMembers())
     DOMAIN_MEMBERS.add(RequestContactMembers())

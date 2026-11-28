@@ -22,8 +22,7 @@ PRESETS = {
 
 
 def register(registry: ExtensionRegistry) -> None:
-    """Registers the extension in the pipeline: its schema, its mapper for the members of a satellite, its part of the SQLite
-    backend (the table and the hook), the extension it adds to the backend profile, and its presets. It needs the planets
+    """Registers the extension in the pipeline: its schema, its mapper for the members of a satellite, the extension it adds to the backend profile, and its presets. It needs the planets
     extension, which defines what it adds to."""
     SATELLITE_MEMBERS.add(OrbitMapper())
     registry.add(RegisteredExtension(

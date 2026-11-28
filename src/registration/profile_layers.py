@@ -5,20 +5,22 @@ ADDITIVE = ("objects", "extensions", "presets")
 
 
 def _merge(into: dict, layer: dict, extension_id: str, owners: dict, path: str = "") -> None:
-    """Merges the leaves of `layer` into `into`, recursively where both are dicts. A leaf two extensions state with different
+    """Merges the leaves of `layer` into `into`, recursively where both are dicts. A leaf (or an object met by a leaf) two extensions state with different
     values is a configuration error naming both extensions; the same value twice is fine. `owners` has the extension that
     stated each leaf, by its dotted path."""
     for key, value in layer.items():
         leaf = f"{path}.{key}" if path else key
         if isinstance(value, dict) and isinstance(into.get(key), dict):
+            owners.setdefault(leaf, extension_id)
             _merge(into[key], value, extension_id, owners, leaf)
-        elif isinstance(value, dict):
+        elif isinstance(value, dict) and key not in into:
             into[key] = {}
+            owners.setdefault(leaf, extension_id)
             _merge(into[key], value, extension_id, owners, leaf)
         elif key in into and into[key] != value:
             raise ValueError(f"The extensions {owners[leaf]} and {extension_id} add different values to the profile leaf {leaf}: "
                              f"{into[key]!r} and {value!r}")
-        else:
+        elif key not in into:
             into[key] = value
             owners.setdefault(leaf, extension_id)
 

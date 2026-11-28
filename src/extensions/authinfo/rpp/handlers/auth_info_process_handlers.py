@@ -1,4 +1,4 @@
-"""The Authorisation Information Process Object of the rri extension (docs/rri/rri-extension.md), at the paths of a
+"""The Authorisation Information Process Object of the authinfo extension (docs/extensions/authinfo-extension.md), at the paths of a
 domain name's processes `create_app` adds where the backend profile offers it."""
 from core.result.error_response import ErrorResponse
 from extensions.authinfo.core.flows.auth_info_process_flows import (

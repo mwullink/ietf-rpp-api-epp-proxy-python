@@ -153,3 +153,13 @@ def test_a_leaf_two_extensions_state_with_different_values_stops_the_app_naming_
 
     with pytest.raises(ValueError, match=r"a and b.*domainName\.processes\.p\.operations"):
         with_extensions([{"objects": []}], registry)
+
+
+@pytest.mark.parametrize("first, second", [({"d": {"x": 1}}, {"d": 5}), ({"d": 5}, {"d": {"x": 1}})])
+def test_a_leaf_meeting_an_object_stops_the_app_naming_both_extensions(first, second):
+    registry = ExtensionRegistry()
+    registry.add(extension("a", profile_layer={"domainName": first}))
+    registry.add(extension("b", profile_layer={"domainName": second}))
+
+    with pytest.raises(ValueError, match=r"a and b.*domainName\.d"):
+        with_extensions([{"objects": []}], registry)

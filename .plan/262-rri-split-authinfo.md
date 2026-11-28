@@ -77,3 +77,9 @@ rri-preset.md, rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
 
 - None blocking. One recommendation: `AuthInfoMessageEvent` unites the three message types in one event (as `NoticeMessageEvent` did
   for the withdrawal), with `kind` choosing the `@type`.
+
+## Review round 1 (orchestrator)
+
+- Fixed: `_merge` refuses a leaf meeting an object in both directions (owners recorded for objects); the service-notice test per
+  msgType without and with authinfo; stale docstrings (authinfo files, the "its part of the backend" clause of the register
+  docstrings since #267); `plural` of `extension_paths` imported from `rpp.schema.process_openapi`.

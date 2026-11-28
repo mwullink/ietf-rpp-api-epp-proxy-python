@@ -1,5 +1,5 @@
 """The Process Objects of authorisation information over the wire of the app composed for RRI
-(docs/rri/rri-extension.md): `authInfoProcess` (AuthInfo1, CREATE-AUTHINFO1, INFO, DELETE-AUTHINFO1) and
+(docs/extensions/authinfo-extension.md): `authInfoProcess` (AuthInfo1, CREATE-AUTHINFO1, INFO, DELETE-AUTHINFO1) and
 `authInfoIssueProcess` (AuthInfo2, CREATE-AUTHINFO2)."""
 import hashlib
 import re

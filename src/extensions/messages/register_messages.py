@@ -9,7 +9,7 @@ SCHEMAS = Path(__file__).parent / "rpp" / "schema"
 
 
 def register(registry: ExtensionRegistry) -> None:
-    """Registers the extension (docs/extensions/messages-extension.md): its schema, its part of the RRI backend, and the extension in the
+    """Registers the extension (docs/extensions/messages-extension.md): its schema and the extension in the
     backend profile. It has no object and no message type: the Component Objects of the message types of other extensions."""
     registry.add(RegisteredExtension(
         id=EXTENSION_ID,

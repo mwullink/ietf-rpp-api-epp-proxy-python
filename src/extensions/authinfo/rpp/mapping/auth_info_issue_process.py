@@ -1,4 +1,4 @@
-"""The Authorisation Information Issue Process Object of the rri extension (docs/rri/rri-extension.md)."""
+"""The Authorisation Information Issue Process Object of the authinfo extension (docs/extensions/authinfo-extension.md)."""
 from extensions.authinfo.rpp.dto.rpp_auth_info_issue_process import RPPAuthInfoIssueProcess
 from rpp.schema.validator import validate_request_schema, validate_schema
 

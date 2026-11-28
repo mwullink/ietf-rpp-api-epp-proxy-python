@@ -48,6 +48,8 @@ EXPECTED = {
                                      "text": "AuthInfo letter could not be delivered"}]},
 }
 
+WITHOUT_AUTHINFO = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages")
+
 
 @pytest.mark.parametrize("msg_type", EXPECTED)
 def test_the_data_of_a_message_type_is_what_the_rri_extension_gave_before_the_split(msg_type):
@@ -55,6 +57,18 @@ def test_the_data_of_a_message_type_is_what_the_rri_extension_gave_before_the_sp
     message = gateway.messages.poll().payload.message
 
     assert model_to_rpp(message, backend_name="RRI", extensions=RRI_PROFILE.extensions)["data"] == EXPECTED[msg_type]
+
+
+@pytest.mark.parametrize("msg_type", EXPECTED)
+def test_a_preset_without_the_extension_gets_a_service_notice_and_with_it_the_message_type(msg_type):
+    gateway, _ = backend(queue(msg_type))
+    message = gateway.messages.poll().payload.message
+
+    without = model_to_rpp(message, backend_name="RRI", extensions=WITHOUT_AUTHINFO)
+    with_it = model_to_rpp(message, backend_name="RRI", extensions=(*WITHOUT_AUTHINFO, "io.github.pawel-kow.rpp.authinfo"))
+
+    assert without["data"]["@type"] == "serviceNoticeMessage"
+    assert with_it["data"]["@type"] == EXPECTED[msg_type]["@type"]
 
 
 def test_the_leaves_of_the_profile_are_those_of_both_extensions():

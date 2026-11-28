@@ -20,7 +20,7 @@ AUTH_INFO_ISSUE_PROCESS = "domainName.processes.authInfoIssueProcess.operations"
 
 def register(registry: ExtensionRegistry) -> None:
     """Registers the extension (docs/extensions/authinfo-extension.md): its schema, the paths and handlers of its two Process
-    Objects, the mapper of its message types, its part of the RRI backend, and the leaves it adds to the backend profile. It
+    Objects, the mapper of its message types, and the leaves it adds to the backend profile. It
     has no object of its own and depends on the messages extension."""
     MESSAGE_MAPPERS.add(AuthInfoMessageMapper())
     registry.add(RegisteredExtension(

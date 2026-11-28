@@ -1,4 +1,4 @@
-"""The preset check of the process paths of the rri extension: a preset without the extension refuses them, only where the
+"""The preset check of the process paths of the authinfo extension: a preset without the extension refuses them, only where the
 extension adds them (the collection and the segment), and leaves them out of its OpenAPI document."""
 import pytest
 

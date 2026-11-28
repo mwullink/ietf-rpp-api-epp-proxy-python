@@ -1,4 +1,4 @@
-"""The Authorisation Information Process Object of the rri extension (docs/rri/rri-extension.md): the authorisation
+"""The Authorisation Information Process Object of the authinfo extension (docs/extensions/authinfo-extension.md): the authorisation
 information a sponsor sets for a domain name, with an optional expiry date."""
 from datetime import date
 
