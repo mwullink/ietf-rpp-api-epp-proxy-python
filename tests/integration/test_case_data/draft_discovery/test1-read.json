@@ -194,6 +194,13 @@
                   "id": "io.github.pawel-kow.rpp.registry-changes",
                   "version": "0.1.0",
                   "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/registry-changes-extension.schema.json"
+                },
+                {
+                  "@type": "extension",
+                  "name": "RPP Authorisation Information",
+                  "id": "io.github.pawel-kow.rpp.authinfo",
+                  "version": "0.1.0",
+                  "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json"
                 }
               ],
               "profiles": [],
@@ -244,6 +251,13 @@
                   "id": "io.github.pawel-kow.rpp.registry-changes",
                   "version": "0.1.0",
                   "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/registry-changes-extension.schema.json"
+                },
+                {
+                  "@type": "extension",
+                  "name": "RPP Authorisation Information",
+                  "id": "io.github.pawel-kow.rpp.authinfo",
+                  "version": "0.1.0",
+                  "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json"
                 }
               ],
               "profiles": [
@@ -299,6 +313,13 @@
               "id": "io.github.pawel-kow.rpp.registry-changes",
               "version": "0.1.0",
               "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/registry-changes-extension.schema.json"
+            },
+            {
+              "@type": "extension",
+              "name": "RPP Authorisation Information",
+              "id": "io.github.pawel-kow.rpp.authinfo",
+              "version": "0.1.0",
+              "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json"
             }
           ]
         },

@@ -7,4 +7,5 @@ PARTS = {
     "io.github.pawel-kow.rpp.messages": "registry_adapter.rri.extensions.messages",
     "io.github.pawel-kow.rpp.domain-lock": "registry_adapter.rri.extensions.domain_lock",
     "io.github.pawel-kow.rpp.registry-changes": "registry_adapter.rri.extensions.registry_changes",
+    "io.github.pawel-kow.rpp.authinfo": "registry_adapter.rri.extensions.authinfo",
 }

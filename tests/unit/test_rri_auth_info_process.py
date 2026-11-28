@@ -6,8 +6,9 @@ import pytest
 from core.model.shared.common import AuthInfo
 from core.result.error_response import ErrorResponse
 from core.result.result_code import ResultCode
-from extensions.rri.core.model.auth_info_setting import AuthInfoSetting
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
+from extensions.authinfo.core.model.auth_info_setting import AuthInfoSetting
+from extensions.authinfo.core.extension_id import EXTENSION_ID
+from extensions.rri.core.ports.rri_gateways import EXTENSION_ID as RRI_ID
 from registry_adapter.rri.result_codes import result_code
 from rpp.http.extension_paths import plural, process_owners, process_segment
 from tests.helper.fake_rri_client import error, reply
@@ -33,10 +34,12 @@ def test_the_plural_of_an_identifier_ending_in_s_has_es():
 
 
 def test_the_process_owners_are_those_of_the_offered_extensions_only():
-    assert process_owners([EXTENSION_ID]) == {("domainNames", "authInfoProcesses"): EXTENSION_ID,
-                                              ("domainNames", "authInfoIssueProcesses"): EXTENSION_ID,
-                                              ("domainNames", "verificationProcesses"): EXTENSION_ID,
-                                              ("domainNames", "releaseProcesses"): EXTENSION_ID}
+    assert process_owners([EXTENSION_ID, RRI_ID]) == {("domainNames", "authInfoProcesses"): EXTENSION_ID,
+                                                      ("domainNames", "authInfoIssueProcesses"): EXTENSION_ID,
+                                                      ("domainNames", "verificationProcesses"): RRI_ID,
+                                                      ("domainNames", "releaseProcesses"): RRI_ID}
+    assert process_owners([RRI_ID]) == {("domainNames", "verificationProcesses"): RRI_ID,
+                                        ("domainNames", "releaseProcesses"): RRI_ID}
     assert process_owners([]) == {}
 
 

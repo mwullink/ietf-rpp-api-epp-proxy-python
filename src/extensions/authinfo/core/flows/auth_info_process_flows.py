@@ -5,14 +5,14 @@ from core.ports.registry_backend import RegistryBackend
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
 from core.result.result_code import ResultCode
-from extensions.rri.core.model.auth_info_process import AuthInfoProcess
-from extensions.rri.core.model.auth_info_setting import AuthInfoSetting
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID, RriGateways
+from extensions.authinfo.core.model.auth_info_process import AuthInfoProcess
+from extensions.authinfo.core.model.auth_info_setting import AuthInfoSetting
+from extensions.authinfo.core.ports.authinfo_gateways import EXTENSION_ID, AuthInfoGateways
 
 logger = logging.getLogger(__name__)
 
 
-def _gateways(backend: RegistryBackend) -> RriGateways:
+def _gateways(backend: RegistryBackend) -> AuthInfoGateways:
     return backend.extension(EXTENSION_ID)
 
 

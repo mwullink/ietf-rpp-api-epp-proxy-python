@@ -3,7 +3,6 @@ DENIC RRI): each `msgType` the extension reads, with the event of the extension'
 referred to by its A-label (`msg:ace`), a contact by its handle. Nothing but names, dates, codes and the notices' texts is
 taken: the rest of a message can be personal data."""
 from core.model.message.extension_event import ExtensionEvent
-from extensions.rri.core.model.auth_info_message_event import AuthInfoMessageEvent
 from extensions.rri.core.model.bulk_message_event import BulkMessageEvent
 from extensions.rri.core.model.contact_verification_message_event import ContactVerificationMessageEvent
 from extensions.rri.core.model.domain_status_message_event import DomainStatusMessageEvent
@@ -30,16 +29,6 @@ def _domain_notice(kind: RriMessageKind, attribute: str):
         element = getattr(message, attribute)
         return _notice_event(kind, element, domain_reference(element.domain))
     return translate
-
-
-def _auth_info_expiry(message: Message):
-    element = message.auth_info_expire
-    return AuthInfoMessageEvent(kind=RriMessageKind.AUTH_INFO_EXPIRE, object=domain_reference(element.domain),
-                                expiry_date=utc_time(element.authinfoexpire))
-
-
-def _auth_info_issue(message: Message):
-    return AuthInfoMessageEvent(kind=RriMessageKind.AUTH_INFO2_NOTIFY, object=domain_reference(message.auth_info2_notify.domain))
 
 
 def _domain_status(message: Message):
@@ -75,10 +64,6 @@ MESSAGE_TYPES = (
     _extension(RriMessageKind.EXPIRE_WARNING, MsgTypeType.EXPIRE_WARNING,
                lambda m: _expiry(m, RriMessageKind.EXPIRE_WARNING, m.expire_warning)),
     _extension(RriMessageKind.EXPIRE, MsgTypeType.EXPIRE, lambda m: _expiry(m, RriMessageKind.EXPIRE, m.expire)),
-    _extension(RriMessageKind.AUTH_INFO_EXPIRE, MsgTypeType.AUTH_INFO_EXPIRE, _auth_info_expiry),
-    _extension(RriMessageKind.AUTH_INFO2_NOTIFY, MsgTypeType.AUTH_INFO2_NOTIFY, _auth_info_issue),
-    _extension(RriMessageKind.AUTH_INFO2_DELETE, MsgTypeType.AUTH_INFO2_DELETE,
-               _domain_notice(RriMessageKind.AUTH_INFO2_DELETE, "auth_info2_delete")),
     _extension(RriMessageKind.DOMAIN_TRANSIT, MsgTypeType.DOMAIN_TRANSIT,
                _domain_notice(RriMessageKind.DOMAIN_TRANSIT, "domain_transit")),
     _extension(RriMessageKind.DOMAIN_STATUS_UPDATE, MsgTypeType.DOMAIN_STATUS_UPDATE, _domain_status),

@@ -18,7 +18,7 @@ src/
 ├── settings/                loads the configuration once into typed sections, which main.py passes on
 │   └── profiles/            epp.yaml, rri.yaml, sqlite.yaml: the generic backend profile of each protocol (not the RPP presets and profiles)
 ├── registration/            the registry of the extensions a configuration names: stdlib only, knows no other package
-├── extensions/<name>/       one extension (today `rri`, `planets`, `planet_atmosphere`, `satellite_orbit`): register_<name>.py, core/{model,ports,flows}/ and
+├── extensions/<name>/       one extension (today `rri`, `authinfo`, `messages`, `domain_lock`, `registry_changes`, `planets`, `planet_atmosphere`, `satellite_orbit`): register_<name>.py, core/{model,ports,flows}/ and
 │                            rpp/{dto,mapping,handlers,schema}/, see Registered extensions below
 ├── core/                    pure Python: no I/O, no framework, no protocol
 │   ├── model/{shared,domain,contact,host,message,organisation}/
@@ -450,14 +450,14 @@ messages (EPP, RRI and SQLite) and `organisation` on RRI.
 
 **Process Objects of an extension** (#250). An extension adds a Process Object to a base object by naming its identifiers, by the owning data object (`{"domainName": ("authInfoProcess", ...)}`), in `processes` of its
 `RegisteredExtension` (`register_all` hands them to `RppExtension.processes`). The paths are those of the base object's processes under the plural of the
-identifier (core §16.1.1: `authInfoProcesses`), built by the extension's OpenAPI fragment from the transfer process paths of the domain name (without
+identifier (core §16.1.1: `authInfoProcesses`), built by the extension's OpenAPI fragment (`rpp/schema/process_openapi.py`) from the transfer process paths of the domain name (without
 approve and reject), with the operations the extension serves and the others answering 501 `02101` as any operation without a handler.
 `PresetMiddleware` reads the collection and the segment after `/processes/` (`extension_paths.process_segment`, `process_owners`, keyed `("domainNames", "authInfoProcesses")`, so the same segment under `/contacts` is left to routing) and refuses a request under a preset without the
 extension as it refuses an object of the extension (400 `02001`), and `outside_the_preset` leaves those operations out of the preset's document; the
-`processes` of the base are unaffected. The rri extension serves `authInfoProcess` (create, read and delete of an AuthInfo1) and `authInfoIssueProcess` (create
-of an AuthInfo2) with `RriGateways.auth_info_processes` and `auth_info_issues`: `extensions/rri/core/flows/auth_info_process_flows.py` creates and reads
+`processes` of the base are unaffected. The authinfo extension serves `authInfoProcess` (create, read and delete of an AuthInfo1) and `authInfoIssueProcess` (create
+of an AuthInfo2) with `AuthInfoGateways.auth_info_processes` and `auth_info_issues`: `extensions/authinfo/core/flows/auth_info_process_flows.py` creates and reads
 back the expiry date (a read-back that fails does not fail the create: the answer states the date asked for, if any, and the failure is logged by its code),
-and checks the sponsor of a read, because INFO of a foreign domain succeeds; the RRI part (`registry_adapter/rri/extensions/rri/commands/auth_info_process/`,
+and checks the sponsor of a read, because INFO of a foreign domain succeeds; the RRI part (`registry_adapter/rri/extensions/authinfo/commands/auth_info_process/`,
 `auth_info_issue/`) sends CREATE-AUTHINFO1 with `expire` (`YYYYMMDD`), reads the last valid day from `domain:authInfo1` (the instant of expiry less a microsecond, in its offset, `24:00:00` taken as the next midnight; a value it cannot read is an AuthInfo1 without a date, logged by the field name),
 and maps the refusals of `expire` (`63391068618`, `63391068603`) to 400 `02004`. A command that holds a hash or a secret is sent with `loggable=False`: the
 shared CREATE-AUTHINFO1 (domain create, PUT, PATCH and the process) and CHPROV. The extension's profile leaves `domainName.processes.authInfoProcess.operations` and
@@ -588,6 +588,8 @@ each and calls its `register(registry)` ([registration/](../../src/registration/
 An extension may build on the definitions of another: a `$ref` of its schema to a definition that another extension defines
 (`#/$defs/ext.messages.registryNotice.read`) makes it depend on that extension. The dependency is implicit
 (`rpp/schema/extension_dependencies.py`), and `OfferedPresets._offer` refuses a preset that offers the one without the other, naming both.
+The extension `authinfo` (`extensions/authinfo/`, built on `messages`, `docs/extensions/authinfo-extension.md`) has the two Process Objects of a domain name (`processes`, with the leaves `domainName.processes.authInfoProcess.operations` and `authInfoIssueProcess.operations`), and the message types of the expiry, issue and withdrawal of authorisation information; its RRI part is `registry_adapter/rri/extensions/authinfo/` (`gateways(client)`, the commands, `MESSAGE_TYPES`). The paths of a Process Object of a domain name are made by `rpp/schema/process_openapi.py`, which each extension with such a process uses. The profile leaves of several extensions for one object are merged (`registration.with_extensions`); two extensions that give one leaf different values stop the app at start, naming both.
+
 The extensions of message types are packages of their own (`extensions/messages/`, `domain_lock/`, `registry_changes/`; the rri extension builds
 on `messages`): `messages` holds the Component Objects (`core/model`, and the builders of their JSON in `rpp/mapping/components.py`) and no message
 type; each of the others has the event of its core and a `MessageMapper` for its message types, and its RRI part

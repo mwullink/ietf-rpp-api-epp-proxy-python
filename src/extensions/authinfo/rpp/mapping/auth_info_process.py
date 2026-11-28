@@ -2,9 +2,9 @@
 information a sponsor sets for a domain name, with an optional expiry date."""
 from datetime import date
 
-from extensions.rri.core.model.auth_info_process import AuthInfoProcess
-from extensions.rri.core.model.auth_info_setting import AuthInfoSetting
-from extensions.rri.rpp.dto.rpp_auth_info_process import RPPAuthInfoProcess
+from extensions.authinfo.core.model.auth_info_process import AuthInfoProcess
+from extensions.authinfo.core.model.auth_info_setting import AuthInfoSetting
+from extensions.authinfo.rpp.dto.rpp_auth_info_process import RPPAuthInfoProcess
 from rpp.mapping.shared import auth_info
 from rpp.mapping.shared.common import parse_rpp
 from rpp.schema.validator import validate_request_schema, validate_schema

@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from xsdata.models.datatype import XmlDateTime
 
-from extensions.rri.core.model.auth_info_process import AuthInfoProcess
+from extensions.authinfo.core.model.auth_info_process import AuthInfoProcess
 from registry_adapter.rri.commands.domain.common import UNKNOWN_SPONSOR, domain_names
 from registry_adapter.rri.commands.shared.rri_command import data_of, run
 from registry_adapter.rri.xml.generated.domain_5_0 import Info, InfoData

@@ -3,7 +3,7 @@ extension adds them (the collection and the segment), and leaves them out of its
 import pytest
 
 from core.session.session_pool import SessionPool
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
+from extensions.authinfo.core.extension_id import EXTENSION_ID
 from rpp.http.app import create_app
 from rpp.http.extension_paths import process_segment
 from rpp.http.preset_middleware import PresetMiddleware

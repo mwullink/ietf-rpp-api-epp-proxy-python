@@ -47,12 +47,23 @@ rri-preset.md, rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
 
 ## Tasks
 
-- [~] Plan checkpoint (orchestrator approval)
-- [ ] Package, schema copy, registration, RRI part, rri slimmed (schema refreshed from .spec, kinds, events, gateways)
-- [ ] profile_layers deep merge + test; shared process OpenAPI builder
-- [ ] Configs, deploy template, presets, README
-- [ ] Tests updated, Effective Schema test, docs, import-linter contracts
-- [ ] Checks (lint-imports, unit, smoke, MTEST reachability + smoke incl. authinfo_process cases), draft PR
+- [x] Plan checkpoint (orchestrator approval)
+- [x] Package, schema copy, registration, RRI part, rri slimmed (schema refreshed from .spec, kinds, events, gateways)
+- [x] profile_layers deep merge + test; shared process OpenAPI builder
+- [x] Configs, deploy template, presets, README
+- [x] Tests updated, Effective Schema test, docs, import-linter contracts
+- [~] Checks (lint-imports, unit, smoke, MTEST reachability + smoke incl. authinfo_process cases), draft PR
+
+## Decisions of the orchestrator after the plan checkpoint
+
+- Plan approved, including `rpp/schema/process_openapi.py` (generic, no extension knowledge).
+- `with_extensions`: deep merge; two extensions that set the same leaf to different values are refused at startup with an error
+  naming both extensions and the leaf; equal values are fine; the additive keys (`objects`, `extensions`, `presets`) behave as
+  before. Unit tests: merge, equal value, conflict. This was a latent defect, not reachable before, as only the rri extension
+  added `domainName` leaves.
+- Single `AuthInfoMessageEvent(kind, object, expiry_date, notices)` with `AuthInfoMessageKind`: yes, if the data of every message
+  stays byte-identical. Proof: the three replies compared on the code before (b7ed48c) and after, identical; kept as
+  `tests/unit/test_authinfo_extension.py` (expected data).
 
 ## Findings
 
