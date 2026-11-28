@@ -52,7 +52,10 @@ rri-preset.md, rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
 - [x] profile_layers deep merge + test; shared process OpenAPI builder
 - [x] Configs, deploy template, presets, README
 - [x] Tests updated, Effective Schema test, docs, import-linter contracts
-- [~] Checks (lint-imports, unit, smoke, MTEST reachability + smoke incl. authinfo_process cases), draft PR
+- [x] Checks on b886405 (no edits during the runs): lint-imports 43 kept, 0 broken; unit 3469 passed; MTEST reachability case passed; smoke
+  (`pytest -n 4 -m smoke tests/integration`, includes rri-mtest) 251 passed, 581 skipped; `authinfo_process/` on rri-mtest, all 9 cases
+  (smoke test1 and the rest) passed.
+- [~] Draft PR open; waiting for review
 
 ## Decisions of the orchestrator after the plan checkpoint
 
