@@ -232,5 +232,6 @@ def test_discovery_states_the_rri_extension():
         ("extension", "io.github.pawel-kow.rpp.domain-lock", "RPP Domain Lock Messages"),
         ("extension", "io.github.pawel-kow.rpp.registry-changes", "RPP Registry Change Messages"),
         ("extension", "io.github.pawel-kow.rpp.authinfo", "RPP Authorisation Information"),
-        ("extension", "io.github.pawel-kow.rpp.release", "RPP Release")]
+        ("extension", "io.github.pawel-kow.rpp.release", "RPP Release"),
+        ("extension", "io.github.pawel-kow.rpp.verification", "RPP Verification")]
     assert body["extensions"][0]["url"].startswith("https://")
