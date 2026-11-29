@@ -1,0 +1,66 @@
+# Plan: #264 RRI split 4/5, generic verification extension
+
+Branch `264-rri-split-verification` (holds the approved specification: d4ac656, 26a3b01, 6488702). Stacked on
+`263-rri-split-release` (#270) -> #269 -> #268, all unmerged (#266 merged). The PR targets main; merge order #268, #269, #270, this.
+Mutex taken (`.agent-sync.yml`, ignored by git).
+Normative: docs/extensions/verification-extension.md, .spec/verification-extension.schema.json, docs/rri/rri-extension.md 0.4.0
+(verification parts removed), docs/rri/rri-profile.md + .spec/rri-profile.schema.json, rri-preset.md, rri-strict-preset.md,
+.spec/spec-issues.md. Coder tasks C1-C7: scratchpad spec-264-proposal.md section 6.
+
+## Decisions (orchestrator, for the maintainer)
+
+- New package `src/extensions/verification/` (structure of authinfo/release). Moved from `extensions/rri`: the contact `verifications`
+  member mapper, Verification Information / Holder Verification models and DTOs, verificationProcess (read at latest) with its
+  `processes` registration and profile leaf, `domainStatusMessage`, `contactVerificationMessage`. Its RRI part goes to
+  `registry_adapter/rri/extensions/verification/` and into `PARTS`. Generic helpers of #263 are used (`MemberMappers` default merge,
+  `ExtensionValues`, `MEMBERS` hooks via `hooks(parts, target)` for `contact`). verification must not import `extensions.rri`.
+- Maintainer-accepted wire change (process rule 4): under `rri` an unknown evidence/method/claim/trustFramework or a sixth record
+  reaches the registry and answers 400 02005 (never 500; xsdata `max_occurs` 5 and the string enum types must not raise before
+  sending). Under `rri-strict` the profile refuses it with 422 02308 for create, PUT and PATCH (the separate `contact.update` check
+  of a patch, architecture.project.md ~l.473, must apply the profile). No local DENIC check under `rri`. All tested.
+- Schema copies equal `.spec` (rri and profile copies refreshed, verification new). `rri-profile.yaml` requiredExtensions + verification
+  0.1.0; `rri-preset.yaml` adds verification 0.1.0 last; `config/backends/rri.yaml`, `deploy/ansible/configs/rri-mtest.yaml.j2`, README
+  add `extensions.verification` last; PR body tells the maintainer to add it to inventories outside git (process rule 5).
+- Tests: verification in NAMES/FOLDERS (test_extension_docs.py), EXTENSION_IDS (test_rri_profile_docs.py), the violating-example test
+  maps `ext.verification.*` constrained definitions to the request definitions (Q5 A), fixtures listing the rri preset extensions,
+  message fallback tests; `loggable=False` for verification data kept.
+- Docs: architecture.project.md, security.project.md, overview.project.md, testing.project.md, README, copy_models.sh.
+
+## Approach (coder)
+
+- core `extensions/verification/core`: `extension_id.py`; model: `VerificationInformation`, `HolderVerification`,
+  `VerificationProcess`, `ContactVerifications`, `DomainStatusMessageEvent`, `ContactVerificationMessageEvent`; port
+  `VerificationProcessGateway`; `VerificationGateways(verification_processes)`; flow `read_verification_process`.
+  `RriGateways` of rri drops `verification_processes`; `RriMessageKind` drops DOMAIN_STATUS_UPDATE / CONTACT_VERIFICATION_REQUIRED.
+- rpp: DTOs, `verification_information.py`, `verification_process.py`, `verification_date_refused.py`, contact members mapper
+  (`CONTACT_MEMBERS.add`, default merge), messages mapper, handler `domainNameVerificationProcesses_read`, openapi fragment
+  (`ProcessPaths("verificationProcess", ...)`), schema copy, `register_verification.py` with PROCESSES
+  `{"domainName": ("verificationProcess",)}`, `profile_layer`, leaf `domainName.processes.verificationProcess.operations`.
+- RRI part `registry_adapter/rri/extensions/verification/`: `gateways(client, parts)`, `MEMBERS = {"contact": ...}` (read/fields as
+  now), the verification-process INFO command and gateway, `MESSAGE_TYPES` (domainStatusUpdate, contactVerificationRequired).
+  `records_of` stays shared inside this part; rri's `contact_members.py`, `verification_process/` and its message types are removed.
+- Wire: only the extension ids in discovery/media-type parameters, the owner of the two messages, and the accepted change above.
+- pyproject import-linter: layers, core-pure, rpp layers, `extension-core-layers`, `generic-extensions-not-rri` (verification added),
+  message-extension contracts (it has messages, builds on them), `rri-extensions-core-only`.
+- Checks C5/C6: unit tests with a fake reply for unknown evidence and a sixth record under rri (02005, no 500); profile 02308 for
+  create, PUT, PATCH under rri-strict; once on MTEST (contact_verification group).
+
+## Tasks
+
+- [~] Plan checkpoint
+- [ ] Package, schema copies, registration, RRI part, rri slimmed
+- [ ] Configs, deploy template, presets, profile, README, copy_models.sh
+- [ ] Tests updated and new ones, docs, import-linter contracts
+- [ ] Checks (lint-imports, unit, smoke incl. MTEST reachability, contact_verification + verification_process on rri-mtest), draft PR
+
+## Findings
+
+- The hook machinery is generic already (#263): `RriContactGateway` reads `hooks(parts, "contact")`; the move is relocation plus the
+  rri-specific contact members class becoming verification's.
+- `verification_5_0` types: only `result` is an enum, claims/evidence/method/trustFramework are `str`, `max_occurs` is not enforced when
+  serialising: a sixth record or an unknown value is sent unchanged (to verify by test).
+- `CONTACT_CODES` already maps `63200041860..66` to 02005 and `…863`, `…867` to 02006.
+
+## Open questions
+
+- None blocking. Recommendation: keep `RriMessageKind` for expire/expireWarning only (as release left DOMAIN_TRANSIT out).
