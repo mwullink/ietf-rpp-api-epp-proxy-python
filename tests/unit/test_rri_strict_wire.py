@@ -217,3 +217,57 @@ def test_no_served_document_carries_the_module_of_a_handler():
         assert response.status_code == 200, url
         assert "x-openapi-router-controller" not in response.text, url
         assert response.json()["paths"]["/requestContacts"]["post"]["operationId"] == "requestContacts_create", url
+
+
+# The values and the number the preset rri leaves to the registry, which the profile refuses (#264).
+from tests.unit.test_rri_contact_verification import BEYOND_THE_LISTS, BLOCK, CONTACT, HANDLE  # noqa: E402
+from tests.helper.fake_rri_client import error  # noqa: E402
+from tests.unit.test_rri_adapter import CONTACT_INFO  # noqa: E402
+
+CONTACT_URL = f"/contacts/{HANDLE}"
+BEYOND_IDS = ["evidence", "method", "trust framework", "claim", "six records"]
+
+
+def _refused_by_the_profile(response):
+    assert response.status_code == 422, response.text
+    assert response.headers["RPP-Code"] == "02308"
+    assert response.headers["RPP-Preset"] == f"preset={STRICT};version=1.0"
+
+
+@pytest.mark.parametrize("blocks", BEYOND_THE_LISTS, ids=BEYOND_IDS)
+def test_a_contact_create_beyond_the_lists_of_denic_is_a_422_before_any_command(blocks):
+    client, clients = setup()
+
+    response = client.post("/contacts", json={**CONTACT, "id": HANDLE, "verifications": blocks}, headers=named(STRICT))
+
+    _refused_by_the_profile(response)
+    assert nothing_sent(clients)
+
+
+@pytest.mark.parametrize("blocks", BEYOND_THE_LISTS, ids=BEYOND_IDS)
+def test_a_contact_full_update_beyond_the_lists_of_denic_is_a_422_before_any_command(blocks):
+    client, clients = setup()
+
+    response = client.put(CONTACT_URL, json={**CONTACT, "verifications": blocks}, headers=named(STRICT))
+
+    _refused_by_the_profile(response)
+    assert nothing_sent(clients)
+
+
+@pytest.mark.parametrize("blocks", BEYOND_THE_LISTS, ids=BEYOND_IDS)
+def test_a_contact_patch_beyond_the_lists_of_denic_is_a_422_and_sends_no_update(blocks):
+    client, clients = setup(CONTACT_INFO)
+
+    response = client.patch(CONTACT_URL, json=[{"op": "replace", "path": "/verifications", "value": blocks}],
+                            headers=named(STRICT))
+
+    _refused_by_the_profile(response)
+    assert len(clients[0].sent) <= 1 and all("<contact:update>" not in sent for sent in clients[0].sent)
+
+
+def test_a_contact_with_the_values_of_denic_is_sent_under_the_strict_preset():
+    client, clients = setup(reply(), CONTACT_INFO)
+
+    response = client.post("/contacts", json={**CONTACT, "id": HANDLE, "verifications": [BLOCK]}, headers=named(STRICT))
+
+    assert response.status_code == 201, response.text

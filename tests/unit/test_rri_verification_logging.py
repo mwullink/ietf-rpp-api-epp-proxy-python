@@ -9,7 +9,7 @@ from core.model.contact.address import Address
 from core.model.contact.contacts import Contact, ContactType
 from extensions.verification.core.model.contact_verifications import ContactVerifications
 from extensions.verification.core.model.verification_information import VerificationInformation
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
+from extensions.verification.core.extension_id import EXTENSION_ID
 from registry_adapter.common.transport.tcp_client import TCPClient
 from registry_adapter.rri.gateways.rri_backend import RriBackend
 from registry_adapter.rri.session.rri_client import RriClient

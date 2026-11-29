@@ -98,16 +98,12 @@ def broken(change):
 
 @pytest.mark.parametrize("blocks", [
     [{key: value for key, value in BLOCK.items() if key != "evidence"}],
-    [broken({"evidence": "retina_scan"})],
-    [broken({"method": "telepathy"})],
-    [broken({"trustFramework": "other"})],
     [broken({"claims": []})],
     [broken({"claims": ["name", "name"]})],
-    [broken({"claims": ["phone"]})],
     [broken({"result": "maybe"})],
     [broken({"reference": ""})],
+    [broken({"evidence": ""})],
     [BLOCK, BLOCK],
-    [broken({"reference": f"R{n}"}) for n in range(6)],
 ])
 def test_records_that_break_the_definition_are_refused_and_send_nothing(blocks):
     client, clients = setup()
@@ -116,6 +112,42 @@ def test_records_that_break_the_definition_are_refused_and_send_nothing(blocks):
 
     assert response.status_code == 400, response.text
     assert all(not c.sent for c in clients)
+
+
+# What only DENIC's lists refuse (the rri-profile), which the preset rri leaves to the registry (#264): the values and the number.
+BEYOND_THE_LISTS = [
+    [broken({"evidence": "retina_scan"})],
+    [broken({"method": "telepathy"})],
+    [broken({"trustFramework": "other"})],
+    [broken({"claims": ["phone"]})],
+    [broken({"reference": f"R{n}"}) for n in range(6)],
+]
+
+
+@pytest.mark.parametrize("blocks", BEYOND_THE_LISTS, ids=["evidence", "method", "trust framework", "claim", "six records"])
+@pytest.mark.parametrize("code", ["63200041861", "63200041862"])
+def test_values_and_a_number_beyond_the_lists_of_denic_reach_the_registry_which_refuses_them_with_400(blocks, code):
+    client, clients = setup(error(code, "verification refused", "VerificationEvidence: retina_scan"))
+
+    response = client.post("/contacts", json={**CONTACT, "id": HANDLE, "verifications": blocks}, headers=BODY_HEADERS)
+
+    assert response.status_code == 400 and response.headers["RPP-Code"] == "02005", response.text
+    assert len(clients[0].sent) == 1 and clients[0].loggable[0] is False
+    assert "retina_scan" not in response.text.replace('"retina_scan"', "")
+    assert sent_blocks(clients[0].sent[0]) == len(blocks)
+
+
+def sent_blocks(command: str) -> int:
+    return command.count("<verification:verificationInformation ")
+
+
+def test_a_full_update_beyond_the_lists_reaches_the_registry():
+    client, clients = setup(CONTACT_INFO, error("63200041861", "verification refused"))
+
+    response = put(client, {**CONTACT, "verifications": [broken({"evidence": "retina_scan"})]})
+
+    assert response.status_code == 400 and response.headers["RPP-Code"] == "02005", response.text
+    assert len(clients[0].sent) == 2 and "retina_scan" in clients[0].sent[1]
 
 
 def test_the_base_preset_cannot_send_verifications():
@@ -215,11 +247,21 @@ def test_a_partial_update_adds_a_record():
 def test_a_partial_update_adds_a_record_the_definition_refuses():
     client, clients = setup(CONTACT_INFO)
 
-    response = client.patch(URL, json=[{"op": "add", "path": "/verifications", "value": broken({"evidence": "x"})}],
+    response = client.patch(URL, json=[{"op": "add", "path": "/verifications", "value": broken({"result": "maybe"})}],
                             headers=BODY_HEADERS)
 
     assert response.status_code == 400, response.text
     assert len(clients[0].sent) == 1
+
+
+def test_a_partial_update_beyond_the_lists_reaches_the_registry():
+    client, clients = setup(CONTACT_INFO, error("63200041861", "verification refused"))
+
+    response = client.patch(URL, json=[{"op": "add", "path": "/verifications", "value": broken({"evidence": "x"})}],
+                            headers=BODY_HEADERS)
+
+    assert response.status_code == 400 and response.headers["RPP-Code"] == "02005", response.text
+    assert len(clients[0].sent) == 2 and "<verification:verificationEvidence>x<" in clients[0].sent[1]
 
 
 def test_a_partial_update_removes_the_records():
