@@ -62,8 +62,7 @@ def openapi_fragment(drafts: dict) -> dict:
     return {"paths": paths, "components": {"schemas": schemas}}
 
 
-# The Process Objects of the extension (the authorisation information processes are the authinfo extension's).
+# The Process Objects of the extension (the authorisation information processes are the authinfo extension's, the release process the release extension's).
 PROCESSES = (
     ProcessPaths("verificationProcess", "domainNameVerificationProcesses", f"{HANDLERS}.verification_process_handlers"),
-    ProcessPaths("releaseProcess", "domainNameReleaseProcesses", f"{HANDLERS}.release_process_handlers"),
 )

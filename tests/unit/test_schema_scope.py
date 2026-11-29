@@ -22,7 +22,7 @@ READ = {"@type": "domainName", "name": "foo.example", "status": [{"@type": "doma
 RRI_EXTENSIONS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages")
 
 PRESET_EXTENSIONS = (*RRI_EXTENSIONS, "io.github.pawel-kow.rpp.domain-lock", "io.github.pawel-kow.rpp.registry-changes",
-                    "io.github.pawel-kow.rpp.authinfo")
+                    "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release")
 
 
 def scope_of(*profiles, extensions=(), held=()):

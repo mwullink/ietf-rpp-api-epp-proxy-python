@@ -4,16 +4,11 @@ from extensions.messages.rpp.mapping.components import notice, reference, subjec
 from extensions.rri.core.model.bulk_message_event import BulkMessageEvent
 from extensions.rri.core.model.contact_verification_message_event import ContactVerificationMessageEvent
 from extensions.rri.core.model.domain_status_message_event import DomainStatusMessageEvent
-from extensions.rri.core.model.notice_message_event import NoticeMessageEvent
 from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
 
 
 def _bulk(event: BulkMessageEvent) -> dict:
     return {"objects": [reference(r) for r in event.objects]}
-
-
-def _notices(event: NoticeMessageEvent) -> dict:
-    return {**subject(event.object), "notices": [notice(n) for n in event.notices]}
 
 
 def _domain_status(event: DomainStatusMessageEvent) -> dict:
@@ -43,8 +38,6 @@ class RriMessageMapper:
     def to_rpp(self, event) -> dict:
         if isinstance(event, BulkMessageEvent):
             members = _bulk(event)
-        elif isinstance(event, NoticeMessageEvent):
-            members = _notices(event)
         elif isinstance(event, DomainStatusMessageEvent):
             return {"@type": "domainStatusMessage", **_domain_status(event)}
         elif isinstance(event, ContactVerificationMessageEvent):
