@@ -397,7 +397,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 ## Process reference without a Process ID
 
 - Data-objects §9.16 makes each data element of the Processes Object an aggregation of a Process Object, and json's process references require `processId`. Core §16.1.4 lets a server assign no Process ID and expose a process at `latest` only. Such a server cannot list its processes in a Processes Object, and core §16.1.4 asks a 200 only of a server that exposes no process resource, without saying what a server answers that exposes one at `latest` only.
-- **Proxy:** a process exposed at `latest` only is created with a 200 without `Location`, as for restore, and the Processes Object is not returned. The references of the processes of `de.denic.rpp.rri`, `io.github.pawel-kow.rpp.authinfo` and `io.github.pawel-kow.rpp.release` require `processId` as the base ones do.
+- **Proxy:** a process exposed at `latest` only is created with a 200 without `Location`, as for restore, and the Processes Object is not returned. The references of the processes of `io.github.pawel-kow.rpp.authinfo`, `io.github.pawel-kow.rpp.release` and `io.github.pawel-kow.rpp.verification` require `processId` as the base ones do.
 
 ## Verification of contact information
 
@@ -405,9 +405,10 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
   holders and to report each verification (claims, result, date, evidence, method). The Contact Data Object (data-objects
   §12) has no place for it, and no object holds the deadlines after which a registry suspends or deletes a domain name
   whose holders are not verified.
-- **Proxy (RRI, #251):** the `de.denic.rpp.rri` extension adds `verifications` (0-5 Verification Information Objects) to
-  the contact, read-write, and a read-only `verificationProcess` of the domain name with the deadlines and the blocks of
-  the holders. A full update follows the entry "Full update of a member an extension adds": under a preset without the
+- **Proxy (RRI, #251, #264):** the `io.github.pawel-kow.rpp.verification` extension adds `verifications` (Verification
+  Information Objects, whose values and number are server policy) to the contact, read-write, and a read-only
+  `verificationProcess` of the domain name with the deadlines and the blocks of the holders. The DENIC RRI profile
+  constrains the values to DENIC's lists and the number to five. A full update follows the entry "Full update of a member an extension adds": under a preset without the
   extension the stored blocks are kept.
 
 ## Release of a domain name to the registry
@@ -425,7 +426,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Data-objects §11.3.3 lets a server redact properties of a Read for another client with Object Authorisation "according
   to server policy", but says nothing for a Process Object: its operations state "only the sponsoring client" or "any
   client".
-- **Proxy (RRI, #251):** `verificationProcess` has only a Read, at `latest`. It exists while the registry states a
+- **Proxy (RRI, #251, #264):** `verificationProcess` of `io.github.pawel-kow.rpp.verification` has only a Read, at `latest`. It exists while the registry states a
   verification deadline, otherwise 404. Another client reads it with `RPP-Authorization` only, without the holder handles
   and with claims and result only (the registry's own visibility); without it, 403.
 
@@ -730,7 +731,7 @@ they were. The proxy follows the proposals, with the following.
   extension, and the drafts give an extension no way to state that it needs another one.
 - **Proxy (#261):** `io.github.pawel-kow.rpp.messages` defines the Component Objects, and the rules for the message types of
   the extensions that build on it, and no message type. The extensions whose message types use them
-  (`io.github.pawel-kow.rpp.domain-lock`, `io.github.pawel-kow.rpp.registry-changes`, `io.github.pawel-kow.rpp.authinfo`, `io.github.pawel-kow.rpp.release`, `de.denic.rpp.rri`) refer to them with a
+  (`io.github.pawel-kow.rpp.domain-lock`, `io.github.pawel-kow.rpp.registry-changes`, `io.github.pawel-kow.rpp.authinfo`, `io.github.pawel-kow.rpp.release`, `io.github.pawel-kow.rpp.verification`, `de.denic.rpp.rri`) refer to them with a
   `$ref` to their name in the shared `$defs` (`#/$defs/ext.messages.registryNotice.read`), as to a base definition (see
   Referring to a base definition), and their specifications require the messages extension, 0.1.0 or a later version with the
   same major version, in the same preset. The dependency is implicit, as for an extension that extends a definition of
@@ -738,6 +739,19 @@ they were. The proxy follows the proposals, with the following.
   naming both, instead of failing at validation. There is no new member of `rpp:extension`. The guidelines should allow an
   extension to build on a shared extension of definitions, and json should say how its schema refers to them and how it
   states the dependency.
+
+## A profile that constrains a definition reached only by reference
+
+- Json (§Profile Schema) lets `rpp:constraints` name a definition of RPP or of an extension the profile requires, and the
+  guidelines (extension-guidelines.md C10) say such a profile requires that extension. Neither says whether the definition
+  may be one that no Extension Mapper names, but that other definitions only reach by `$ref`: a Component Object inside a
+  data element that an extension adds, such as the Verification Information Object of the contact's `verifications`.
+- **Proxy (#264):** the DENIC RRI profile constrains `ext.verification.verificationInformation.create` of
+  `io.github.pawel-kow.rpp.verification` (the values of a verification) as well as `ext.verification.contact.create`
+  and `.update` (their number), by the `$id` of that extension, as the demo profile habitable-atmospheres constrains
+  `atmosphere` of the planet atmosphere extension. The constraint is composed in place (`allOf` at that definition), so it
+  applies wherever the definition is referenced, and a request that breaks it is refused with 02308. Json should say that a
+  constrained definition can be any definition of the schema, and that the constraint applies at every reference to it.
 
 ## Message types of an extension
 
