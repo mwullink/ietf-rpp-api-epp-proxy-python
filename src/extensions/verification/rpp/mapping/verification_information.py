@@ -1,30 +1,19 @@
 """The Verification Information Object of the verification extension (docs/extensions/verification-extension.md), model ↔ RPP, for a contact's
 `verifications` and the holders of a verification process."""
 import re
-from datetime import datetime, timedelta, timezone
 
 from extensions.verification.core.model.verification_information import VerificationInformation
 from extensions.verification.rpp.dto.rpp_verification_information import RPPVerificationInformation
-from extensions.verification.rpp.mapping.verification_date_refused import VerificationDateRefused
 from rpp.mapping.shared.common import parse_rpp
 
-
-# The offset the registry takes a date at, and which the adapter states it at (MTEST refuses `Z`, docs/extensions/verification-extension.md).
-OFFSET = timezone(timedelta(hours=1))
 
 LOWER = re.compile("[tz]")
 
 
 def instant(text: str) -> str:
-    """The date of a record as RFC 3339 with `T` and `Z` in upper case (a lower case one is valid, and Python does not read it), checked to be an
-    instant that can be stated at the offset of the registry. Raises `VerificationDateRefused`, with no part of the value in its message."""
-    text = LOWER.sub(lambda match: match.group().upper(), text)
-    try:
-        moment = datetime.fromisoformat(text)
-        (moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment).astimezone(OFFSET)
-    except (ValueError, OverflowError):
-        raise VerificationDateRefused("The date of a verification record is not an instant the server can state") from None
-    return text
+    """The date of a record as RFC 3339 with `T` and `Z` in upper case (a lower case one is valid, and Python does not read it).
+    The date is passed on as stated: a backend that cannot state some instants refuses them itself."""
+    return LOWER.sub(lambda match: match.group().upper(), text)
 
 
 def rpp_to_model(rpp: dict) -> VerificationInformation:

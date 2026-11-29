@@ -1,5 +1,5 @@
 """The notifications of the registry (QUEUE-READ) that the verification extension has a message type for
-(docs/extensions/verification-extension.md, Mapping to DENIC RRI): `domainStatusUpdate` and `contactVerificationRequired`, as the events
+(docs/rri/rri-extension.md, "Mapping to DENIC RRI"): `domainStatusUpdate` and `contactVerificationRequired`, as the events
 of the extension's core. The domain is referred to by its A-label (`msg:ace`), a contact by its handle. Nothing but names, dates,
 codes and the notices' texts is taken: the rest of a message can be personal data."""
 from core.model.message.extension_event import ExtensionEvent

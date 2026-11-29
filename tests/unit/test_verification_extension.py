@@ -54,3 +54,11 @@ def test_a_notification_of_the_extension_is_its_message_type_and_a_service_notic
     assert message.event.extension_id == EXTENSION_ID
     assert model_to_rpp(message, backend_name="RRI", extensions=WITH)["data"]["@type"] == message_type
     assert model_to_rpp(message, backend_name="RRI", extensions=WITHOUT)["data"]["@type"] == "serviceNoticeMessage"
+
+
+def test_the_generic_mapping_passes_a_valid_date_on_and_leaves_the_instants_a_backend_cannot_state_to_it():
+    from extensions.verification.rpp.mapping import verification_information
+
+    record = verification_information.rpp_to_model({**BLOCK, "date": "9999-12-31T23:30:00z"})
+
+    assert record.date == "9999-12-31T23:30:00Z"

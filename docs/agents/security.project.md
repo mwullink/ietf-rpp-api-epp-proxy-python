@@ -7,7 +7,7 @@ Generic rules are in [security.md](security.md).
 - HTTP Basic credentials are passed straight through as the EPP `clID`/`pw`, or the RRI LOGIN `user`/`password`.
   They are the registrar's registry credentials, so treat them as high-value secrets. The RRI LOGIN is sent with
   `loggable=False`, so `TCPClient` does not print it. A CHPROV holds the domain's AuthInfo in plaintext and is sent
-  with `loggable=False` too. So is every RRI exchange that can carry verification data (the extension's "MUST NOT log"): a contact CREATE/UPDATE with blocks, contact INFO and the recursive domain INFO of the verification process (all of the `verification` extension's RRI part), and a command sent
+  with `loggable=False` too. So is every RRI exchange that can carry verification data (the extension's "MUST NOT log"): a contact CREATE/UPDATE with blocks and contact INFO (decided in `registry_adapter/rri/commands/contact/{create,update,info}.py`) and the recursive domain INFO of the verification process (in the RRI part of the `verification` extension), and a command sent
   `loggable=False` has its reply not printed either (`unit/test_rri_verification_logging.py`).
 - RRI locks a user for an hour after 10 failed LOGINs, and every HTTP Basic attempt with a wrong password for a user
   without a session costs one: anyone who can reach the proxy can lock a RegAcc out. Accepted as a known risk for

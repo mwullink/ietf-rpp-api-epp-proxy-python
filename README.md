@@ -91,7 +91,7 @@ rpp_rri_port: 51131
 rpp_rri_use_tls: true
 rpp_extensions:
   - extensions.rri                # the RRI extension (src/extensions/rri), which adds its presets `rri` and `rri-strict`, its profile and its leaves
-  - extensions.messages           # the generic extensions of the messages, the authorisation information and the release of a domain name (src/extensions, docs/extensions/) that the preset `rri` offers
+  - extensions.messages           # the generic extensions of the messages, the authorisation information, the release of a domain name and the verification of contacts and domain names (src/extensions, docs/extensions/) that the preset `rri` offers
   - extensions.domain_lock
   - extensions.registry_changes
   - extensions.authinfo

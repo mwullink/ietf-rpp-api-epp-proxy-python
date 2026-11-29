@@ -1,3 +1,4 @@
+from core.capabilities.unsupported_feature import UnsupportedFeature
 from core.model.contact import contact_application
 from core.model.contact.contact_replacement import ContactReplacement
 from core.model.contact.contact_update import ContactUpdate
@@ -59,7 +60,11 @@ class RriContactGateway:
     def create(self, contact: Contact, client_transaction_id=None):
         if contact.authInfo is not None and (contact.authInfo.pw or contact.authInfo.hash):
             return _no_auth_info(client_transaction_id)
-        created = rri_contact_create(self.client, contact, client_transaction_id, self._fields(contact.extensions))
+        try:
+            fields = self._fields(contact.extensions)
+        except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
+            return refused(e.code, str(e), client_transaction_id)
+        created = rri_contact_create(self.client, contact, client_transaction_id, fields)
         if isinstance(created, ErrorResponse):
             return created
         return OperationResponse(code=created.code, msg=created.msg,
@@ -85,7 +90,10 @@ class RriContactGateway:
             return refused(ResultCode.UNIMPLEMENTED_OPTION,
                            "The name of a person in the contact of an organisation cannot be expressed in RRI",
                            client_transaction_id)
-        sent, held = self._update_fields(wanted, stored)
+        try:
+            sent, held = self._update_fields(wanted, stored)
+        except UnsupportedFeature as e:
+            return refused(e.code, str(e), client_transaction_id)
         kept = list(stored.carried_over or [])
         if held is not None and same_contact(wanted.id, stored.type, wanted, stored, {"verification_information": kept, **sent},
                                              {"verification_information": kept, **held}):
