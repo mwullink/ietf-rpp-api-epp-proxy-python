@@ -397,7 +397,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 ## Process reference without a Process ID
 
 - Data-objects §9.16 makes each data element of the Processes Object an aggregation of a Process Object, and json's process references require `processId`. Core §16.1.4 lets a server assign no Process ID and expose a process at `latest` only. Such a server cannot list its processes in a Processes Object, and core §16.1.4 asks a 200 only of a server that exposes no process resource, without saying what a server answers that exposes one at `latest` only.
-- **Proxy:** a process exposed at `latest` only is created with a 200 without `Location`, as for restore, and the Processes Object is not returned. The references of the processes of `de.denic.rpp.rri` and `io.github.pawel-kow.rpp.authinfo` require `processId` as the base ones do.
+- **Proxy:** a process exposed at `latest` only is created with a 200 without `Location`, as for restore, and the Processes Object is not returned. The references of the processes of `de.denic.rpp.rri`, `io.github.pawel-kow.rpp.authinfo` and `io.github.pawel-kow.rpp.release` require `processId` as the base ones do.
 
 ## Verification of contact information
 
@@ -414,7 +414,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 
 - A registry may let the sponsor return a domain name to the registry, which administers it until another registrar takes it over, keeping or replacing its name servers: DENIC RRI TRANSIT ([rri-5.0-reference.md](../docs/rri/rri-5.0-reference.md) §6.12). The drafts define no operation for it: a push transfer (data-objects §2.7.7) designates a gaining client, and the Delete takes no input (core §16.1.4).
 - A process after which the requesting client is no longer the sponsor has no client that can read it, so core §16.1.4 only fits as a create with 200 and no process resource.
-- **Proxy (RRI, #252):** a Process Object of the `de.denic.rpp.rri` extension on the domain, `releaseProcess` (create only, sponsor only, optional `keepNameservers`, default keep), served by TRANSIT.
+- **Proxy (RRI, #252, #263):** a Process Object of the `io.github.pawel-kow.rpp.release` extension on the domain, `releaseProcess` (create only, sponsor only, name servers kept), served by TRANSIT. `de.denic.rpp.rri` adds the optional `keepNameservers` (default keep) to it.
 
 ## A Process Object that the server starts
 
@@ -718,7 +718,7 @@ they were. The proxy follows the proposals, with the following.
 ## An extension that adds members to the data object of another extension
 
 - Json §Extension Framework (json.md:300-314) maps `rpp:extends` to a base definition, and the guidelines (extension-guidelines.md C10) only say that a profile that constrains a definition of an extension requires it. Neither says how an Extension Schema adds members to a data object that another extension defines (the planet atmosphere extension to the Planet of the planets extension).
-- **Proxy:** the key of `rpp:extends` may be `<$id of the owner extension>#/$defs/<definition>`, as `rpp:constraints` names a definition of an extension. The extending extension implicitly requires the owner: a preset that contains it without the owner does not start, and both are named. The additivity check reads the definition of the owner, so "a property the base declares" is one the owner's definition declares. There is no new member of `rpp:extension`. A specification should state the dependency in its Extension Overview ("Changed base objects"). Json should say that an Extension Schema may extend the definitions of another extension, and that this requires it.
+- **Proxy:** the key of `rpp:extends` may be `<$id of the owner extension>#/$defs/<definition>`, as `rpp:constraints` names a definition of an extension. The extending extension implicitly requires the owner: a preset that contains it without the owner does not start, and both are named. The additivity check reads the definition of the owner, so "a property the base declares" is one the owner's definition declares. There is no new member of `rpp:extension`. A specification should state the dependency in its Extension Overview ("Changed base objects"). Json should say that an Extension Schema may extend the definitions of another extension, and that this requires it. `de.denic.rpp.rri` adds `keepNameservers` to the Release Process Object of `io.github.pawel-kow.rpp.release` in the same way (#263), a Process Object instead of a Data Object.
 
 ## An extension that uses the definitions of another extension
 
@@ -730,7 +730,7 @@ they were. The proxy follows the proposals, with the following.
   extension, and the drafts give an extension no way to state that it needs another one.
 - **Proxy (#261):** `io.github.pawel-kow.rpp.messages` defines the Component Objects, and the rules for the message types of
   the extensions that build on it, and no message type. The extensions whose message types use them
-  (`io.github.pawel-kow.rpp.domain-lock`, `io.github.pawel-kow.rpp.registry-changes`, `io.github.pawel-kow.rpp.authinfo`, `de.denic.rpp.rri`) refer to them with a
+  (`io.github.pawel-kow.rpp.domain-lock`, `io.github.pawel-kow.rpp.registry-changes`, `io.github.pawel-kow.rpp.authinfo`, `io.github.pawel-kow.rpp.release`, `de.denic.rpp.rri`) refer to them with a
   `$ref` to their name in the shared `$defs` (`#/$defs/ext.messages.registryNotice.read`), as to a base definition (see
   Referring to a base definition), and their specifications require the messages extension, 0.1.0 or a later version with the
   same major version, in the same preset. The dependency is implicit, as for an extension that extends a definition of
