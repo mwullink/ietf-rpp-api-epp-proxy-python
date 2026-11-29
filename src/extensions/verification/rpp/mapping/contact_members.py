@@ -1,15 +1,15 @@
-"""The verification information of a contact: the member the rri extension adds to it (`verifications`,
-docs/rri/rri-extension.md). The model holds it as the `ContactVerifications` of the extension's entry of `Contact.extensions`."""
+"""The verification information of a contact: the member the verification extension adds to it (`verifications`,
+docs/extensions/verification-extension.md). The model holds it as the `ContactVerifications` of the extension's entry of `Contact.extensions`."""
 from core.model.contact.contacts import Contact
-from extensions.rri.core.model.contact_verifications import ContactVerifications
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
-from extensions.rri.rpp.mapping import verification_information
+from extensions.verification.core.model.contact_verifications import ContactVerifications
+from extensions.verification.core.extension_id import EXTENSION_ID
+from extensions.verification.rpp.mapping import verification_information
 
 MEMBER = "verifications"
 
 
 class ContactVerificationMembers:
-    """The mapper of the rri extension for the members of a contact (`CONTACT_MEMBERS`)."""
+    """The mapper of the verification extension for the members of a contact (`CONTACT_MEMBERS`)."""
     extension_id = EXTENSION_ID
     members = (MEMBER,)
     array_members = (MEMBER,)

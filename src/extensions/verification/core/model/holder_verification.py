@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Optional
 
-from extensions.rri.core.model.verification_information import VerificationInformation
+from extensions.verification.core.model.verification_information import VerificationInformation
 
 
 @dataclass(kw_only=True)

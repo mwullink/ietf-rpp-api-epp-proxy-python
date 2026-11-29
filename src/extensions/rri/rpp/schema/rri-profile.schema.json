@@ -7,7 +7,10 @@
   },
   "rpp:constraints": {
     "urn:ietf:params:rpp:schema:json-1.0#/$defs/domainName.create": "#/$defs/profile.rri.domainName",
-    "urn:ietf:params:rpp:schema:json-1.0#/$defs/domainName.update": "#/$defs/profile.rri.domainName"
+    "urn:ietf:params:rpp:schema:json-1.0#/$defs/domainName.update": "#/$defs/profile.rri.domainName",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/verification-extension.schema.json#/$defs/ext.verification.contact.create": "#/$defs/profile.rri.contact",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/verification-extension.schema.json#/$defs/ext.verification.contact.update": "#/$defs/profile.rri.contact",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/verification-extension.schema.json#/$defs/ext.verification.verificationInformation.create": "#/$defs/profile.rri.verificationInformation"
   },
   "$defs": {
     "profile.rri.domainName": {
@@ -27,6 +30,65 @@
           }
         },
         "nameservers": false
+      }
+    },
+    "profile.rri.contact": {
+      "properties": {
+        "verifications": {
+          "maxItems": 5
+        }
+      }
+    },
+    "profile.rri.verificationInformation": {
+      "properties": {
+        "claims": {
+          "items": {
+            "enum": [
+              "name",
+              "address",
+              "email"
+            ]
+          }
+        },
+        "evidence": {
+          "enum": [
+            "idcard",
+            "passport",
+            "population_register",
+            "residence_permit",
+            "proof_of_arrival",
+            "drivers_licence",
+            "company_register",
+            "company_statement",
+            "bank_account",
+            "online_payment_account",
+            "utility_account",
+            "bank_statement",
+            "tax_statement",
+            "written_attestation",
+            "digital_attestation",
+            "postal_ver_transaction_log",
+            "email_ver_transaction_log",
+            "address_database"
+          ]
+        },
+        "method": {
+          "enum": [
+            "auth",
+            "electronic_document",
+            "physical_document",
+            "vdig",
+            "bvr",
+            "pvr",
+            "data",
+            "reachability"
+          ]
+        },
+        "trustFramework": {
+          "enum": [
+            "de_denic"
+          ]
+        }
       }
     }
   }

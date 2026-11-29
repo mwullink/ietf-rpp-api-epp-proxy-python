@@ -4,8 +4,8 @@ import pytest
 
 from core.model.contact.contacts import Contact
 from core.model.domain.domains import ContactReference, Domain
-from extensions.rri.core.model.contact_verifications import ContactVerifications
-from extensions.rri.core.model.verification_information import VerificationInformation
+from extensions.verification.core.model.contact_verifications import ContactVerifications
+from extensions.verification.core.model.verification_information import VerificationInformation
 from rpp.mapping.contact.contact_members import CONTACT_MEMBERS
 from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
 from rpp.mapping.domain.domain_members import DOMAIN_MEMBERS

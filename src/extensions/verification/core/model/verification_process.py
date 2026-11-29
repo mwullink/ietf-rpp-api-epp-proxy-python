@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
-from extensions.rri.core.model.holder_verification import HolderVerification
-from extensions.rri.core.model.verification_information import VerificationInformation
+from extensions.verification.core.model.holder_verification import HolderVerification
+from extensions.verification.core.model.verification_information import VerificationInformation
 
 
 @dataclass(kw_only=True)

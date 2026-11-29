@@ -1,12 +1,12 @@
-"""The verification information of a contact in RRI (docs/rri/rri-extension.md, "Mapping to DENIC RRI"): the
+"""The verification information of a contact in RRI (docs/extensions/verification-extension.md, "Mapping to DENIC RRI"): the
 `verification:verificationInformation` blocks of contact INFO, CREATE and UPDATE."""
 import logging
 from datetime import datetime, timedelta, timezone
 
 from xsdata.models.datatype import XmlDateTime
 
-from extensions.rri.core.model.contact_verifications import ContactVerifications
-from extensions.rri.core.model.verification_information import VerificationInformation
+from extensions.verification.core.model.contact_verifications import ContactVerifications
+from extensions.verification.core.model.verification_information import VerificationInformation
 from registry_adapter.rri.commands.shared.rri_time import utc_time, utc_time_of_text
 from registry_adapter.rri.xml.generated import verification_5_0 as rri
 
@@ -90,7 +90,7 @@ def block_of(record: VerificationInformation) -> rri.VerificationInformationType
 
 
 class ContactMembers:
-    """What the rri extension adds to the contact commands (`MEMBERS["contact"]`)."""
+    """What the verification extension adds to the contact commands (`MEMBERS["contact"]`)."""
 
     def read(self, data) -> ContactVerifications:
         """The records of a contact INFO."""

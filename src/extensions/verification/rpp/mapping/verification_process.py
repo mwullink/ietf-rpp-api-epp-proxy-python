@@ -1,8 +1,8 @@
-"""The Verification Process Object of the rri extension (docs/rri/rri-extension.md), model to RPP: a process is only read."""
-from extensions.rri.core.model.verification_process import VerificationProcess
-from extensions.rri.rpp.dto.rpp_holder_verification import RPPHolderVerification
-from extensions.rri.rpp.dto.rpp_verification_process import RPPVerificationProcess
-from extensions.rri.rpp.mapping import verification_information
+"""The Verification Process Object of the verification extension (docs/extensions/verification-extension.md), model to RPP: a process is only read."""
+from extensions.verification.core.model.verification_process import VerificationProcess
+from extensions.verification.rpp.dto.rpp_holder_verification import RPPHolderVerification
+from extensions.verification.rpp.dto.rpp_verification_process import RPPVerificationProcess
+from extensions.verification.rpp.mapping import verification_information
 from rpp.dto.rpp_contact_reference import RPPContactReference
 from rpp.schema.validator import validate_schema
 

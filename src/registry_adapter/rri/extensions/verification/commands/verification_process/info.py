@@ -3,12 +3,12 @@ import logging
 from xsdata.models.datatype import XmlDateTime
 
 from core.model.shared.common import AuthInfo
-from extensions.rri.core.model.holder_verification import HolderVerification
-from extensions.rri.core.model.verification_process import VerificationProcess
+from extensions.verification.core.model.holder_verification import HolderVerification
+from extensions.verification.core.model.verification_process import VerificationProcess
 from registry_adapter.rri.commands.domain.common import UNKNOWN_SPONSOR, domain_names
 from registry_adapter.rri.commands.shared.rri_command import data_of, run
 from registry_adapter.rri.commands.shared.rri_time import utc_time
-from registry_adapter.rri.extensions.rri.contact_members import records_of
+from registry_adapter.rri.extensions.verification.contact_members import records_of
 from registry_adapter.rri.xml.generated.contact_5_0 import RoleType
 from registry_adapter.rri.xml.generated.domain_5_0 import Info, InfoData
 

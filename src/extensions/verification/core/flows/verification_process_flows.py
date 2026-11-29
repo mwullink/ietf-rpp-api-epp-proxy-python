@@ -5,8 +5,9 @@ from core.ports.registry_backend import RegistryBackend
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
 from core.result.result_code import ResultCode
-from extensions.rri.core.model.verification_process import VerificationProcess
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID, RriGateways
+from extensions.verification.core.model.verification_process import VerificationProcess
+from extensions.verification.core.extension_id import EXTENSION_ID
+from extensions.verification.core.ports.verification_gateways import VerificationGateways
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,7 @@ def read_verification_process(backend: RegistryBackend, name: str, authorization
     """The verification process of a domain name. The sponsor sees all of it. Another client needs the Object Authorisation
     and sees the claims and the result of each record only, whatever the registry returned. A domain without a deadline
     has no process."""
-    gateways: RriGateways = backend.extension(EXTENSION_ID)
+    gateways: VerificationGateways = backend.extension(EXTENSION_ID)
     info = gateways.verification_processes.info(name, authorization, client_transaction_id=client_transaction_id)
     if isinstance(info, ErrorResponse):
         return info

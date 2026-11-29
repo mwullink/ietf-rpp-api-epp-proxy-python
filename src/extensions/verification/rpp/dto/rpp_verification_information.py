@@ -9,7 +9,7 @@ from rpp.dto.rpp_object import RPPObject, type_field
 @dataclass_json(undefined=Undefined.RAISE)
 @dataclass(kw_only=True)
 class RPPVerificationInformation(RPPObject):
-    """The Verification Information Object of the rri extension (docs/rri/rri-extension.md)."""
+    """The Verification Information Object of the verification extension (docs/extensions/verification-extension.md)."""
     at_type: str = type_field("verificationInformation")
     claims: list[str] = field(default_factory=list)
     result: str

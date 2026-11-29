@@ -238,6 +238,13 @@ containers = ["extensions.release"]
 layers = ["register_release", "rpp", "core"]
 
 [[tool.importlinter.contracts]]
+id = "extension-layers-verification"
+name = "Inside the verification extension: the registration -> rpp -> core"
+type = "layers"
+containers = ["extensions.verification"]
+layers = ["register_verification", "rpp", "core"]
+
+[[tool.importlinter.contracts]]
 id = "extension-layers-members"
 name = "Inside an extension that adds members: the registration -> rpp -> core"
 type = "layers"
@@ -269,14 +276,14 @@ layers = ["mapping", "schema"]
 id = "extension-rpp-layers"
 name = "Inside the rpp of an extension: handlers -> mapping -> dto, schema"
 type = "layers"
-containers = ["extensions.planets.rpp", "extensions.rri.rpp", "extensions.authinfo.rpp", "extensions.release.rpp"]
+containers = ["extensions.planets.rpp", "extensions.rri.rpp", "extensions.authinfo.rpp", "extensions.release.rpp", "extensions.verification.rpp"]
 layers = ["handlers", "mapping", "dto | schema"]
 
 [[tool.importlinter.contracts]]
 id = "extension-core-layers"
 name = "Inside the core of an extension: flows -> ports -> model"
 type = "layers"
-containers = ["extensions.planets.core", "extensions.rri.core", "extensions.authinfo.core", "extensions.release.core"]
+containers = ["extensions.planets.core", "extensions.rri.core", "extensions.authinfo.core", "extensions.release.core", "extensions.verification.core"]
 layers = ["flows", "ports", "model"]
 
 [[tool.importlinter.contracts]]
@@ -286,12 +293,12 @@ type = "forbidden"
 source_modules = [
     "extensions.planets.core", "extensions.planet_atmosphere.core", "extensions.satellite_orbit.core", "extensions.rri.core",
     "extensions.messages.core", "extensions.domain_lock.core", "extensions.registry_changes.core", "extensions.authinfo.core",
-    "extensions.release.core",
+    "extensions.release.core", "extensions.verification.core",
 ]
 forbidden_modules = [
     "api_docs", "main", "registration", "registry_adapter", "rpp", "settings", "extensions.planets.rpp",
     "extensions.planet_atmosphere.rpp", "extensions.satellite_orbit.rpp", "extensions.rri.rpp", "extensions.messages.rpp", "extensions.domain_lock.rpp",
-    "extensions.registry_changes.rpp", "extensions.authinfo.rpp", "extensions.release.rpp", "sqlalchemy",
+    "extensions.registry_changes.rpp", "extensions.authinfo.rpp", "extensions.release.rpp", "extensions.verification.rpp", "sqlalchemy",
     "connexion", "dataclasses_json", "flask", "jsonschema", "lxml", "starlette", "werkzeug", "xsdata", "yaml",
 ]
 
@@ -308,13 +315,13 @@ forbidden_modules = ["main", "registry_adapter", "settings", "lxml", "sqlalchemy
 # backend lists the extensions it holds (`registry_adapter.<backend>.extensions.PARTS`, plain strings).
 [[tool.importlinter.contracts]]
 id = "generic-extensions-not-rri"
-name = "The generic extensions of messages, authinfo and release and their RRI parts do not import the rri extension"
+name = "The generic extensions of messages, authinfo, release and verification and their RRI parts do not import the rri extension"
 type = "forbidden"
 source_modules = [
-    "extensions.messages", "extensions.domain_lock", "extensions.registry_changes", "extensions.authinfo", "extensions.release",
+    "extensions.messages", "extensions.domain_lock", "extensions.registry_changes", "extensions.authinfo", "extensions.release", "extensions.verification",
     "registry_adapter.rri.extensions.messages", "registry_adapter.rri.extensions.domain_lock",
     "registry_adapter.rri.extensions.registry_changes", "registry_adapter.rri.extensions.authinfo",
-    "registry_adapter.rri.extensions.release",
+    "registry_adapter.rri.extensions.release", "registry_adapter.rri.extensions.verification",
 ]
 forbidden_modules = ["extensions.rri", "registry_adapter.rri.extensions.rri"]
 
@@ -322,7 +329,7 @@ forbidden_modules = ["extensions.rri", "registry_adapter.rri.extensions.rri"]
 id = "message-extensions-independent"
 name = "The extensions of message types are independent of each other"
 type = "independence"
-modules = ["extensions.domain_lock", "extensions.registry_changes", "extensions.authinfo", "extensions.release"]
+modules = ["extensions.domain_lock", "extensions.registry_changes", "extensions.authinfo", "extensions.release", "extensions.verification"]
 
 [[tool.importlinter.contracts]]
 id = "domain-lock-part-not-registry-changes"
@@ -360,9 +367,9 @@ name = "The messages extension imports none of the extensions that build on it"
 type = "forbidden"
 source_modules = ["extensions.messages", "registry_adapter.rri.extensions.messages"]
 forbidden_modules = [
-    "extensions.domain_lock", "extensions.registry_changes", "extensions.authinfo", "extensions.release",
+    "extensions.domain_lock", "extensions.registry_changes", "extensions.authinfo", "extensions.release", "extensions.verification",
     "registry_adapter.rri.extensions.domain_lock", "registry_adapter.rri.extensions.registry_changes",
-    "registry_adapter.rri.extensions.authinfo", "registry_adapter.rri.extensions.release",
+    "registry_adapter.rri.extensions.authinfo", "registry_adapter.rri.extensions.release", "registry_adapter.rri.extensions.verification",
 ]
 
 [[tool.importlinter.contracts]]
@@ -396,7 +403,7 @@ source_modules = ["registry_adapter.rri.extensions"]
 forbidden_modules = [
     "extensions.*.rpp", "extensions.*.core.flows", "extensions.rri.register_rri", "extensions.messages.register_messages",
     "extensions.domain_lock.register_domain_lock", "extensions.registry_changes.register_registry_changes",
-    "extensions.authinfo.register_authinfo", "extensions.release.register_release", "rpp", "core.flows",
+    "extensions.authinfo.register_authinfo", "extensions.release.register_release", "extensions.verification.register_verification", "rpp", "core.flows",
     "core.session", "registration", "settings",
 ]
 

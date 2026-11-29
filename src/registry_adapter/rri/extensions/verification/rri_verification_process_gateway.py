@@ -1,5 +1,5 @@
 from core.model.shared.common import AuthInfo
-from registry_adapter.rri.extensions.rri.commands.verification_process.info import rri_verification_process_info
+from registry_adapter.rri.extensions.verification.commands.verification_process.info import rri_verification_process_info
 
 
 class RriVerificationProcessGateway:

@@ -1,15 +1,15 @@
-"""The Verification Information Object of the rri extension (docs/rri/rri-extension.md), model ↔ RPP, for a contact's
+"""The Verification Information Object of the verification extension (docs/extensions/verification-extension.md), model ↔ RPP, for a contact's
 `verifications` and the holders of a verification process."""
 import re
 from datetime import datetime, timedelta, timezone
 
-from extensions.rri.core.model.verification_information import VerificationInformation
-from extensions.rri.rpp.dto.rpp_verification_information import RPPVerificationInformation
-from extensions.rri.rpp.mapping.verification_date_refused import VerificationDateRefused
+from extensions.verification.core.model.verification_information import VerificationInformation
+from extensions.verification.rpp.dto.rpp_verification_information import RPPVerificationInformation
+from extensions.verification.rpp.mapping.verification_date_refused import VerificationDateRefused
 from rpp.mapping.shared.common import parse_rpp
 
 
-# The offset the registry takes a date at, and which the adapter states it at (MTEST refuses `Z`, docs/rri/rri-extension.md).
+# The offset the registry takes a date at, and which the adapter states it at (MTEST refuses `Z`, docs/extensions/verification-extension.md).
 OFFSET = timezone(timedelta(hours=1))
 
 LOWER = re.compile("[tz]")
