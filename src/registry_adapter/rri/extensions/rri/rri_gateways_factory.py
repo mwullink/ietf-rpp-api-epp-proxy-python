@@ -4,7 +4,7 @@ from registry_adapter.rri.extensions.rri.rri_verification_process_gateway import
 from registry_adapter.rri.session.rri_client import RriClient
 
 
-def gateways(client: RriClient) -> RriGateways:
+def gateways(client: RriClient, parts=()) -> RriGateways:
     """The gateways of the rri extension over one RRI session (`RriBackend.extension`)."""
     return RriGateways(request_contacts=RriRequestContactGateway(client),
                        verification_processes=RriVerificationProcessGateway(client))

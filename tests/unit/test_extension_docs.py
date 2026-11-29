@@ -59,8 +59,10 @@ def test_an_example_validates_as_it_says(name, kind, definition, example):
     if kind == "valid":
         validate_schema(definition, example, extensions=RRI_PROFILE.extensions)
     else:
-        with pytest.raises(ValidationError):
+        # a member the Effective Schema does not declare is `unevaluatedProperties` (json §4.9.1), which the validator raises as a ValueError
+        with pytest.raises((ValidationError, ValueError)) as refused:
             validate_schema(definition, example, extensions=RRI_PROFILE.extensions)
+        assert isinstance(refused.value, ValidationError) or "Undeclared property" in str(refused.value)
 
 
 @pytest.mark.parametrize("name", NAMES)

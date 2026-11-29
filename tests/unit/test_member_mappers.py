@@ -106,3 +106,19 @@ def test_the_members_of_a_contact_are_shown_as_the_read_definition_has_them():
         {"@type": "verificationInformation", "claims": ["name"], "result": "success"}]}
     assert CONTACT_MEMBERS.to_rpp(contact, "contact.read", ()) == {}
     assert CONTACT_MEMBERS.to_rpp(Contact(id="DENIC-1-X"), "contact.read", (EXTENSION_ID,)) == {}
+
+
+def test_the_default_merge_joins_the_typed_values_by_extension_id():
+    from rpp.mapping.shared.member_mappers import MemberMappers, by_extension
+
+    assert by_extension([{"a": 1}, {"b": 2}, {}]) == {"a": 1, "b": 2}
+    assert MemberMappers().split({"x": 1}, "contact.create", ())[1] == {}
+
+
+def test_the_hooks_of_a_target_are_those_of_the_parts_that_have_one():
+    from registry_adapter.rri.extension_part import RriExtensionPart, hooks
+
+    parts = [RriExtensionPart(extension_id="a", members={"t": "hook-a", "u": "x"}), RriExtensionPart(extension_id="b"),
+             RriExtensionPart(extension_id="c", members={"t": "hook-c"})]
+
+    assert hooks(parts, "t") == {"a": "hook-a", "c": "hook-c"} and hooks(parts, "none") == {}

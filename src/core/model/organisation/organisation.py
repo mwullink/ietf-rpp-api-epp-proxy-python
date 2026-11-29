@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from core.model.contact.address import Address
+from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -10,7 +11,7 @@ class Organisation:
     registry of registrars, gives what it knows: the backend fills `status`, `roles` and `sponsor_id` with what that stands for.
 
     `parent` is the id of the organisation that holds this one, None when there is none. `phones` and `faxes` are in the dotted
-    form (`+49.69272350`, `+1.7035555555x12`). `extensions` maps the id of an extension to a typed object of its own core.
+    form (`+49.69272350`, `+1.7035555555x12`). `extensions` holds a typed object of its own core per extension id.
     """
     id: str
     sponsor_id: str
@@ -24,4 +25,4 @@ class Organisation:
     faxes: list[str] = field(default_factory=list)
     email: Optional[str] = None
     urls: list[str] = field(default_factory=list)
-    extensions: dict[str, object] = field(default_factory=dict)
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)

@@ -374,7 +374,7 @@ def test_a_date_as_text_is_in_utc_and_one_without_offset_is_utc():
 def test_a_notification_of_an_extension_the_response_preset_lacks_is_a_service_notice():
     gateway, _ = backend(queue("lockCreate"))
     message = gateway.messages.poll().payload.message
-    messages_only = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages")
+    messages_only = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.release")
 
     rpp = model_to_rpp(message, backend_name="RRI", extensions=messages_only)
 

@@ -63,7 +63,7 @@ rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
 
 - [x] Plan checkpoint (approved; spec text read in full, no mismatch with the plan)
 - [x] Package, schema copies, registration, RRI part, rri slimmed (WIP, see below)
-- [~] Hook: BLOCKED on the maintainer's design of a generic mechanism for an extension to extend another extension's object or process (replaces RELEASE_PROCESS_MEMBERS and the `keep_nameservers` field of the core `Release`)
+- [x] Hook (maintainer's design, below); was blocked on the maintainer's design of a generic mechanism for an extension to extend another extension's object or process (replaces RELEASE_PROCESS_MEMBERS and the `keep_nameservers` field of the core `Release`)
 - [ ] Configs, deploy template, presets, README, copy_models.sh
 - [ ] Tests updated and new ones, docs, import-linter contracts
 - [ ] Checks (lint-imports, unit, smoke, MTEST reachability + smoke), draft PR
@@ -93,3 +93,22 @@ rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
 Done: src/extensions/release/ (core, rpp, schema copy, registration, handler, message mapper), RRI part registry_adapter/rri/extensions/release/, PARTS, rri slimmed, rri schema refreshed, rri-preset.yaml, configs/README/copy_models.sh, pyproject contracts (lint-imports: 44 kept), docs (overview, architecture, testing), test lists, new tests/unit/test_release_extension.py, fixtures.
 Interim hook (to be replaced): `extensions/release/rpp/mapping/release_process_members.py` (MemberMappers), `extensions/rri/rpp/mapping/keep_nameservers_members.py`, `Release.keep_nameservers`.
 Unit run (before some test edits): 22 failed, 3465 passed. Failures: tests that build a preset with rri without release (test_offered_presets, test_rpp_extensions, test_authinfo_extension, test_schema_scope, test_rri_auth_info_process, test_rri_messages) need release added to their extension tuples; test_extension_docs release invalid example `releaseProcess.create` with `processId` is accepted (the definition has no `processId`, only `unevaluatedProperties` rejects it; check how the doc test validates). Not yet run: smoke, MTEST reachability, release_process test1/test2 on rri-mtest, draft PR.
+
+## Decision (maintainer, via orchestrator): the generic hook mechanism
+
+Each owner keeps its own registry of extenders; the helper code is common. (1) `MemberMappers` has a default merge `by_extension`
+(`{extension id: typed value}`); owner merges that reproduced it are removed (contact, organisation); the domain keeps its role join.
+(2) Shared carrier `core/model/shared/extension_values.py` `ExtensionValues(extensions: Mapping[str, object])`: `Release.extensions` and
+`Organisation.extensions` hold it; no `keep_nameservers` in the generic release core or its RRI part; the "kept only if every one keeps
+them" rule and its test are dropped. rri's typed value is `KeepNameservers` (extensions/rri/core/model). (3) `RriExtensionPart.members`
+(module attribute `MEMBERS`, `{target: hook}`) replaces `contact_members`/`organisation_members`; `hooks(parts, target)` looks them up;
+targets `contact`, `organisation`, `releaseProcess.create`; `gateways(client, parts)`; release's TRANSIT sends `disconnect="false"`
+unless a hook states fields; rri's hook (`registry_adapter/rri/extensions/rri/release_members.py`) gives `disconnect = not value`.
+(4) No wire change.
+
+## Findings (tests)
+
+- The invalid example `releaseProcess.create` with `processId` is invalid in spec and schema (the create definition has no
+  `processId`; `unevaluatedProperties` refuses it). The doc test expected a jsonschema ValidationError, but the validator raises
+  a ValueError "Undeclared property" for it: the test is fixed to accept that, not the spec or schema.
+- 22 failing tests were presets or extension tuples with rri and without release (rri extends a release definition): release added.

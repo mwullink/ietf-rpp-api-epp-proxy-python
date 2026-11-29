@@ -7,6 +7,7 @@ from core.ports.replace_outcome import ReplaceOutcome
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
 from core.result.result_code import ResultCode
+from registry_adapter.rri.extension_part import hooks
 from registry_adapter.rri.commands.contact.check import rri_contact_check
 from registry_adapter.rri.commands.contact.create import rri_contact_create
 from registry_adapter.rri.commands.contact.info import rri_contact_info
@@ -26,9 +27,8 @@ class RriContactGateway:
 
     def __init__(self, client, extension_parts=()):
         self.client = client
-        # What the extensions add to the contact commands, by extension id (`RriExtensionPart.contact_members`).
-        self._members = {part.extension_id: part.contact_members for part in extension_parts
-                         if part.contact_members is not None}
+        # What the extensions add to the contact commands, by extension id (`MEMBERS["contact"]`).
+        self._members = hooks(extension_parts, "contact")
 
     def check(self, id, client_transaction_id=None):
         return rri_contact_check(self.client, id, client_transaction_id)

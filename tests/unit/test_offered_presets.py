@@ -12,8 +12,9 @@ from tests.helper.preset_fixtures import (
 RRI = "de.denic.rpp.rri"
 MESSAGES = "io.github.pawel-kow.rpp.messages"
 # the rri extension refers to the Component Objects of the messages extension, so a preset that has it has that one too
-WITH_RRI = [(RRI, "0.4.0"), (MESSAGES, "0.1.0")]
-HELD = (RRI, MESSAGES)
+RELEASE = "io.github.pawel-kow.rpp.release"
+WITH_RRI = [(RRI, "0.4.0"), (MESSAGES, "0.1.0"), (RELEASE, "0.1.0")]
+HELD = (RRI, MESSAGES, RELEASE)
 BASE_KEY = "base"
 
 
@@ -53,7 +54,7 @@ def test_the_extensions_of_the_bases_are_in_the_preset_once():
 
     offered = build(definitions_with([left, right, both]), ["both"], held=HELD).offered[0]
 
-    assert offered.extension_ids == (RRI, MESSAGES)
+    assert offered.extension_ids == (RRI, MESSAGES, RELEASE)
 
 
 def test_the_applicable_profiles_are_those_of_the_preset_the_bound_ones_and_the_bases_of_all():

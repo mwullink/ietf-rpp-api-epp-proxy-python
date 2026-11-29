@@ -2,12 +2,7 @@
 holds (`Organisation.extensions`, a typed object per extension id). An extension registers its mapper in its `register` function.
 
 An organisation is read only, so the members are too: a mapper has `to_rpp` only. A definition without the member (every create and
-update definition) refuses it as undeclared before a mapper would be asked, so `to_model` is never called."""
+update definition) refuses it as undeclared before a mapper would be asked, so `to_model` is never called (the default merge applies)."""
 from rpp.mapping.shared.member_mappers import MemberMappers
 
-
-def _no_members(results: list) -> None:
-    return None
-
-
-ORGANISATION_MEMBERS = MemberMappers(merge=_no_members)
+ORGANISATION_MEMBERS = MemberMappers()

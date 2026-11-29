@@ -34,12 +34,12 @@ def test_the_plural_of_an_identifier_ending_in_s_has_es():
 
 
 def test_the_process_owners_are_those_of_the_offered_extensions_only():
-    assert process_owners([EXTENSION_ID, RRI_ID]) == {("domainNames", "authInfoProcesses"): EXTENSION_ID,
-                                                      ("domainNames", "authInfoIssueProcesses"): EXTENSION_ID,
-                                                      ("domainNames", "verificationProcesses"): RRI_ID,
-                                                      ("domainNames", "releaseProcesses"): RRI_ID}
-    assert process_owners([RRI_ID]) == {("domainNames", "verificationProcesses"): RRI_ID,
-                                        ("domainNames", "releaseProcesses"): RRI_ID}
+    release = "io.github.pawel-kow.rpp.release"
+    assert process_owners([EXTENSION_ID, RRI_ID, release]) == {("domainNames", "authInfoProcesses"): EXTENSION_ID,
+                                                               ("domainNames", "authInfoIssueProcesses"): EXTENSION_ID,
+                                                               ("domainNames", "verificationProcesses"): RRI_ID,
+                                                               ("domainNames", "releaseProcesses"): release}
+    assert process_owners([RRI_ID]) == {("domainNames", "verificationProcesses"): RRI_ID}
     assert process_owners([]) == {}
 
 
