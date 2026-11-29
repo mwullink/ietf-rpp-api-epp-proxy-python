@@ -25,7 +25,8 @@ SPEC = ROOT / ".spec"
 DEFINITIONS = Definitions.load(RRI_REGISTRY, EXTENSIONS)
 PROFILE = DEFINITIONS.profiles["rri"]
 EXTENSION_IDS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.domain-lock",
-                 "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release")
+                 "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release",
+                 "io.github.pawel-kow.rpp.verification")
 
 
 def read(name):
@@ -57,12 +58,30 @@ def test_the_schema_in_the_package_is_the_one_of_the_specification():
     assert json.loads(copy.read_text(encoding="utf-8")) == json.loads((SPEC / "rri-profile.schema.json").read_text(encoding="utf-8"))
 
 
+# A definition of an extension that the profile constrains by its `$id` is reached by the request definitions that map it with
+# `rpp:extends` (`ext.verification.contact.create` by `contact.create`), or that reference it (the Verification Information Object
+# of a record is reached by the create and the update of a contact). The examples of the specification are of those.
+REACHED_BY = {"ext.verification.verificationInformation.create": ("contact.create", "contact.update")}
+
+
+def request_definitions(constrained: str) -> tuple[str, ...]:
+    """The request definitions an example of the specification names for a constrained definition."""
+    if constrained in REACHED_BY:
+        return REACHED_BY[constrained]
+    if constrained.startswith("ext."):
+        return (constrained.split(".", 2)[2],)      # ext.<extension>.<definition>
+    return (constrained,)
+
+
 def test_the_profile_specification_has_a_violating_example_for_each_constrained_definition():
     found = examples(read("rri-profile.md"))
     constrained = {target.split("#/$defs/")[1] for target in PROFILE.schema["rpp:constraints"]}
+    reached = {name for target in constrained for name in request_definitions(target)}
 
-    assert {name for kind, name, _ in found if kind == "violates"} == constrained
+    assert {name for kind, name, _ in found if kind == "violates"} == reached
     assert any(kind == "valid" for kind, _, _ in found)
+    assert {"ext.verification.contact.create", "ext.verification.contact.update",
+            "ext.verification.verificationInformation.create"} <= constrained
 
 
 def test_a_valid_example_passes_with_and_without_the_profile_and_a_violating_one_only_without():
