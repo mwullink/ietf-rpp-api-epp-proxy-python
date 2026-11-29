@@ -47,10 +47,10 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
 
 ## Tasks
 
-- [~] Plan checkpoint
-- [ ] Package, schema copies, registration, RRI part, rri slimmed
-- [ ] Configs, deploy template, presets, profile, README, copy_models.sh
-- [ ] Tests updated and new ones, docs, import-linter contracts
+- [x] Plan checkpoint (approved)
+- [x] Package, schema copies, registration, RRI part, rri slimmed
+- [x] Configs, deploy template, presets, profile, README, copy_models.sh
+- [~] Tests updated (unit run 22 failed, fixing) and new ones, docs, import-linter contracts
 - [ ] Checks (lint-imports, unit, smoke incl. MTEST reachability, contact_verification + verification_process on rri-mtest), draft PR
 
 ## Findings
@@ -64,3 +64,8 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
 ## Open questions
 
 - None blocking. Recommendation: keep `RriMessageKind` for expire/expireWarning only (as release left DOMAIN_TRANSIT out).
+
+## Decisions (orchestrator, after the plan checkpoint)
+
+- Approved. `RriMessageKind` keeps EXPIRE and EXPIRE_WARNING only (they move with #265). The recursive domain INFO is used only by the verification
+  process (grep: authinfo and the domain INFO use `recursive=False`), so it stays in the verification RRI part; #278 may move it to a shared place.
