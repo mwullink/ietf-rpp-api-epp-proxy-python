@@ -1,0 +1,84 @@
+# Plan: #263 RRI split 3/5, generic release extension
+
+Branch `263-rri-split-release` (holds the approved specification, commit fbc113c). Stacked on `262-rri-split-authinfo` (#269) ->
+`267-backends-declare-extensions` (#268); #266 is merged. Merge order #268, #269, this. The PR targets main. Mutex taken.
+Normative: docs/extensions/release-extension.md, .spec/release-extension.schema.json, docs/rri/rri-extension.md 0.4.0 (keepNameservers
+via `rpp:extends`, the RRI release effects, appendix: absent/true -> disconnect="false", false -> "true"), rri-preset.md,
+rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
+
+## Decisions (orchestrator, for the maintainer)
+
+- New package `src/extensions/release/` in the structure of authinfo; schema copy equal to `.spec/release-extension.schema.json`
+  (rri's copy refreshed too). It moves from `extensions/rri`: the Release model, ReleaseGateway port, flow, DTO, mapping, handler, the
+  `releaseProcess` OpenAPI paths, the `processes` registration under `domainName` with `profile_layer`/`profile_leaves`
+  (`domainName.processes.releaseProcess.operations`, name unchanged), and `domainReleaseMessage`.
+- The extension names no backend (#267): `io.github.pawel-kow.rpp.release` added to `registry_adapter/rri/extensions/__init__.py`
+  PARTS; the RRI part (gateway, TRANSIT command, message type) moves to `registry_adapter/rri/extensions/release/`.
+- release (and its RRI part) must not import `extensions.rri`: added to `generic-extensions-not-rri` and the layer contracts. rri
+  may depend on release.
+- `keepNameservers` hook: see Approach. Without rri the TRANSIT is sent with disconnect="false".
+- `de.denic.rpp.rri` stays 0.4.0; rri-preset.yaml adds release 0.1.0 last; `config/backends/rri.yaml`,
+  `deploy/ansible/configs/rri-mtest.yaml.j2` and README add `extensions.release` last (process.md rule 5); the PR body tells the
+  maintainer to add `extensions.release` to inventories outside git.
+- Wire contract unchanged except the extension ids in discovery and media-type parameters, and the owner of domainReleaseMessage.
+
+## Approach (coder)
+
+- core (release): `Release(keep_nameservers: bool = True)` (moved: the model of the process, request and read-back),
+  `ReleaseGateway.create(name, release, client_transaction_id)`, `ReleaseGateways(releases)`, `ReleaseMessageEvent(object, notices)`
+  (replaces rri's `NoticeMessageEvent`, whose only user is the release; `DOMAIN_TRANSIT` leaves `RriMessageKind`), flow
+  `create_release(backend, name, release, ctid)`.
+- Hook for members an extension adds to another's Process Object: `RELEASE_PROCESS_MEMBERS = MemberMappers(merge=...)` in
+  `extensions/release/rpp/mapping/release_process_members.py`, the existing generic `rpp.mapping.shared.member_mappers.MemberMappers`
+  as DOMAIN_MEMBERS/CONTACT_MEMBERS use it. A mapper's `to_model(present)` gives the `bool` keep-name-servers its members state; the
+  `merge` builds the core `Release` from the results (no result: `Release()`, kept; several: kept only if every one keeps them);
+  `to_rpp(release)` gives the members of the read from the `Release`. The typed value carried to the gateway is the core `Release`,
+  which the RRI part of release reads (`disconnect = not release.keep_nameservers`), so the RRI part needs no rri import and a
+  backend of another protocol reads the same value. rri registers `KeepNameserversMembers` (`extensions/rri/rpp/mapping/`,
+  member `keepNameservers`) in `register_rri`. Its `to_rpp` always states the value that applied (as today), so a read of the
+  create has `keepNameservers` also when the request had none.
+- The `rpp:extends` key of rri names a definition that release defines with a prefix (`ext.release.releaseProcess.create`), so the
+  mappers are asked with that name (`added_members`), not `releaseProcess.create`; the request is validated as before
+  (`validate_request_schema("releaseProcess.create", rpp, extensions)` resolves to the composed definition).
+- rri: loses model/port/flow/DTO/mapping/handler/message kind/event for release, keeps `keepNameservers` (mapper + schema members,
+  which are in its `.spec` schema already); `RriGateways` drops `releases`; `RriMessageMapper` drops the notice event.
+- Package OpenAPI fragment: `ProcessPaths("releaseProcess", "domainNameReleaseProcesses", ...)` via `rpp.schema.process_openapi`.
+- RRI part `registry_adapter/rri/extensions/release/`: `gateways(client)`, TRANSIT command, `MESSAGE_TYPES` (DOMAIN_TRANSIT).
+- pyproject: layers, core-pure, rpp layers, `extension-core-layers`, `generic-extensions-not-rri`, `message-extensions-independent`
+  (release is not a message-only extension; it has `domainReleaseMessage` and builds on messages, so it joins the message-extension
+  contracts as authinfo does), `rri-extensions-core-only` (register_release), messages-imports-no-dependent.
+- Tests: release in NAMES/FOLDERS of test_extension_docs.py, RRI_PROFILE/RRI_EXTENSIONS, REPOSITORY_EXTENSIONS, preset and discovery
+  fixtures; the release unit tests keep their cases with the new imports; new: release with rri accepts `keepNameservers`
+  (false -> disconnect true, absent/true -> false); release alone (a preset without rri) refuses it with 400; the Effective Schema
+  of a preset with rri composes `ext.release.releaseProcess.create` and `.read` with rri's members (the first extension that extends
+  a prefixed Process Object definition of another one), and without rri has none; domainReleaseMessage falls back to a service
+  notice under a preset without release; a profile layer test that the deep merge of #262 takes release's leaf with rri's and
+  authinfo's.
+- Docs: overview.project.md, architecture.project.md (structure, registered extensions, the hook, contracts), testing.project.md
+  (release_process group names the release extension), README, copy_models.sh.
+- Checks: lint-imports, unit, smoke incl. MTEST reachability; release_process cases test3..test6 are smoke; test1/test2 (they
+  release a domain and stay on MTEST) are run on rri-mtest as the "release group" only if the maintainer agrees (see open question).
+
+## Tasks
+
+- [~] Plan checkpoint (orchestrator approval)
+- [ ] Package, schema copies, registration, RRI part, rri slimmed
+- [ ] Hook (RELEASE_PROCESS_MEMBERS) + rri mapper
+- [ ] Configs, deploy template, presets, README, copy_models.sh
+- [ ] Tests updated and new ones, docs, import-linter contracts
+- [ ] Checks (lint-imports, unit, smoke, MTEST reachability + smoke), draft PR
+
+## Findings
+
+- `rpp.mapping.shared.member_mappers.MemberMappers` is generic and already takes `schema` names and filters by the preset's extensions; no
+  new mechanism needed. The `rpp:extends` target with an owner `$id` is supported (`rpp/schema/extensions._target`, `owners`,
+  `OfferedPresets._offer` refuses a preset with rri and without release); satellite-orbit uses it for an unprefixed target.
+- The `release` RRI part cannot read a typed value of rri (contract `generic-extensions-not-rri`), hence the neutral `Release`.
+
+## Open questions
+
+- test1/test2 of `release_process` release a domain on MTEST (leaves the RegAcc, so excluded from smoke). Run them on rri-mtest for
+  this change? Recommendation: yes, once, since the TRANSIT path is rewired (the hook decides `disconnect`); each leaves a released
+  domain on MTEST.
+- Several extensions stating `keepNameservers`: recommendation "kept only if every one keeps them" (no spec text; no such second
+  extension exists).
