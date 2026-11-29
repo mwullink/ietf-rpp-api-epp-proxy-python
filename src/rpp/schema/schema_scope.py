@@ -14,6 +14,13 @@ from rpp.schema.profile_schema_walk import expand
 _UNEXPECTED = re.compile(r"\((.*) (?:was|were) unexpected\)")
 
 
+def _most_relevant(errors):
+    """The error a violation names. `unevaluatedProperties` at the root fails whenever a constraint composed in place fails (the
+    members the failed subschema would have evaluated are then unevaluated), at a shallower path than the constraint itself, and
+    best_match prefers the shallower: the others are the ones that say which member breaks which constraint."""
+    return best_match([error for error in errors if error.validator != UNEVALUATED] or errors)
+
+
 def _path(error) -> str:
     return "$" + "".join(f"[{part}]" if isinstance(part, int) else f".{part}" for part in error.absolute_path)
 
@@ -113,9 +120,9 @@ class SchemaScope:
             validators = self._single[profile.id] if self._single else self._full
             errors = self._errors(validators, name, data, patched, member)
             if errors:
-                error = best_match(errors)
+                error = _most_relevant(errors)
                 raise ProfileConstraintViolation(profile.id, _path(error), _reason(error, profile.id))
-        error = best_match(self._errors(self._full, name, data, patched, member))
+        error = _most_relevant(self._errors(self._full, name, data, patched, member))
         raise ProfileConstraintViolation(None, _path(error), _reason(error, None))
 
     def _errors(self, validators: dict, name: str, data, patched: bool, member: str | None) -> list:

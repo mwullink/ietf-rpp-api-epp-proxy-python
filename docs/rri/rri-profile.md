@@ -294,7 +294,7 @@ Example domain create request with two holders and the name servers in the DNS d
 
 Example domain create request without a registrant:
 
-<!-- example violates domainName.create -->
+<!-- example violates domainName.create domainName.create $ -->
 ```json
 {
     "@type": "domainName",
@@ -311,7 +311,7 @@ Example domain create request without a registrant:
 
 Example domain create request with a technical contact:
 
-<!-- example violates domainName.create -->
+<!-- example violates domainName.create domainName.create $.contacts[0].label -->
 ```json
 {
     "@type": "domainName",
@@ -332,7 +332,7 @@ Example domain create request with a technical contact:
 
 Example domain create request with host references:
 
-<!-- example violates domainName.create -->
+<!-- example violates domainName.create domainName.create $ -->
 ```json
 {
     "@type": "domainName",
@@ -364,7 +364,7 @@ Example domain full update request with a registrant:
 
 Example domain full update request without a registrant:
 
-<!-- example violates domainName.update -->
+<!-- example violates domainName.update domainName.update $ -->
 ```json
 {
     "@type": "domainName",
@@ -402,7 +402,7 @@ Example contact create request with a verification of the name and the postal ad
 
 Example contact create request with a kind of evidence that the registry does not accept:
 
-<!-- example violates contact.create -->
+<!-- example violates contact.create ext.verification.verificationInformation.create $.verifications[0].evidence -->
 ```json
 {
     "@type": "contact",
@@ -422,7 +422,7 @@ Example contact create request with a kind of evidence that the registry does no
 
 Example contact create request with a trust framework other than `de_denic`:
 
-<!-- example violates contact.create -->
+<!-- example violates contact.create ext.verification.verificationInformation.create $.verifications[0].trustFramework -->
 ```json
 {
     "@type": "contact",
@@ -440,9 +440,34 @@ Example contact create request with a trust framework other than `de_denic`:
 }
 ```
 
+Example contact create request with six verifications:
+
+<!-- example violates contact.create ext.verification.contact.create $.verifications -->
+```json
+{
+    "@type": "contact",
+    "id": "DENIC-1000022-HOLDER",
+    "contactInfo": {
+        "@type": "Card",
+        "version": "2.0",
+        "kind": "individual",
+        "name": { "full": "Erika Mustermann" },
+        "phones": { "voice": { "number": "tel:+49.6912345678" } }
+    },
+    "verifications": [
+        { "@type": "verificationInformation", "claims": [ "name" ], "result": "success", "reference": "ABC123/45G0", "date": "2026-11-11T15:36:21+01:00", "evidence": "idcard", "method": "auth", "trustFramework": "de_denic" },
+        { "@type": "verificationInformation", "claims": [ "name" ], "result": "success", "reference": "ABC123/45G1", "date": "2026-11-11T15:36:21+01:00", "evidence": "passport", "method": "auth", "trustFramework": "de_denic" },
+        { "@type": "verificationInformation", "claims": [ "name" ], "result": "success", "reference": "ABC123/45G2", "date": "2026-11-11T15:36:21+01:00", "evidence": "idcard", "method": "physical_document", "trustFramework": "de_denic" },
+        { "@type": "verificationInformation", "claims": [ "email" ], "result": "success", "reference": "ABC123/45G3", "date": "2026-11-11T15:36:21+01:00", "evidence": "email_ver_transaction_log", "method": "reachability", "trustFramework": "de_denic" },
+        { "@type": "verificationInformation", "claims": [ "name" ], "result": "success", "reference": "ABC123/45G4", "date": "2026-11-11T15:36:21+01:00", "evidence": "passport", "method": "pvr", "trustFramework": "de_denic" },
+        { "@type": "verificationInformation", "claims": [ "name" ], "result": "success", "reference": "ABC123/45G5", "date": "2026-11-11T15:36:21+01:00", "evidence": "idcard", "method": "vdig", "trustFramework": "de_denic" }
+    ]
+}
+```
+
 Example contact full update request with a verification of the telephone number:
 
-<!-- example violates contact.update -->
+<!-- example violates contact.update ext.verification.verificationInformation.create $.verifications[0].claims[0] -->
 ```json
 {
     "@type": "contact",
@@ -461,7 +486,7 @@ Example contact full update request with a verification of the telephone number:
 
 Example contact full update request with six verifications:
 
-<!-- example violates contact.update -->
+<!-- example violates contact.update ext.verification.contact.update $.verifications -->
 ```json
 {
     "@type": "contact",

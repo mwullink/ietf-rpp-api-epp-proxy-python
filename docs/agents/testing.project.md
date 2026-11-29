@@ -573,7 +573,7 @@ profiles of the tests are registered as an extension brings them, with
 refused with 422 `02308` and the same request accepted without the profile, 400 for a member outside the preset, built with
 [demo_app.py](../../tests/helper/demo_app.py)), [test_demo_presets_wire.py](../../tests/unit/test_demo_presets_wire.py) and
 [test_demo_docs.py](../../tests/unit/test_demo_docs.py) (the specifications under docs/demo/: marked examples, `violates` for a
-profile, the Preset Overview), and with
+profile, the Preset Overview; a `violates` example of docs/rri/rri-profile.md also names the constrained definition it breaks and the path of the refusal, `<!-- example violates contact.create ext.verification.contact.create $.verifications -->`, which `test_rri_profile_docs.py` checks), and with
 [preset_fixtures.py](../../tests/helper/preset_fixtures.py) (`registry_with(presets, profiles)`), so the multiple inheritance
 and the bindings of #180 are covered without its configurations. A mapper called without an app takes its schemas from
 `SchemaScope.of(extensions)`, built on first use and without profiles; an app gives a request the schemas of its preset.
