@@ -122,3 +122,14 @@ def test_the_hooks_of_a_target_are_those_of_the_parts_that_have_one():
              RriExtensionPart(extension_id="c", members={"t": "hook-c"})]
 
     assert hooks(parts, "t") == {"a": "hook-a", "c": "hook-c"} and hooks(parts, "none") == {}
+
+
+def test_extension_values_are_a_mapping_by_extension_id():
+    from collections.abc import Mapping
+
+    from core.model.shared.extension_values import ExtensionValues
+
+    values = ExtensionValues({"a": 1, "b": 2})
+
+    assert isinstance(values, Mapping) and len(values) == 2 and list(values) == ["a", "b"]
+    assert dict(values.items()) == {"a": 1, "b": 2} and "a" in values and values.get("c") is None

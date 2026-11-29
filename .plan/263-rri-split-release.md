@@ -118,3 +118,9 @@ unless a hook states fields; rri's hook (`registry_adapter/rri/extensions/rri/re
 - `lint-imports`: 44 kept, 0 broken. Unit: 3495 passed.
 - MTEST reachability (`domain_availability` test3-a_label on rri-mtest): passed. Smoke (`pytest -n 4 -m smoke tests/integration`, covers MTEST): 251 passed, 581 skipped, 0 failed.
 - release_process group on rri-mtest, once (all 6 incl. test1 release keeps and test2 release without keeping the name servers, which release real MTEST domains): 6 passed.
+
+## Review round 1 (no defects; fixes applied without another round)
+
+Docs (`gateways(client, parts)`, `MEMBERS`), `ExtensionValues` a real `Mapping` with a unit test, `RriExtensionPart.gateways` annotation, the
+doc test's `ValueError` check made exact. lint-imports and the full unit run were repeated on the final code commit; the smoke and MTEST
+runs of the previous commit stand (docs, a type annotation, a Mapping base and a test changed).

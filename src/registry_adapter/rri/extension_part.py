@@ -1,6 +1,6 @@
 import importlib
 from dataclasses import dataclass, field
-from typing import Callable, Mapping
+from typing import Callable, Mapping, Sequence
 
 from registry_adapter.rri.message_type import RriMessageType
 from registry_adapter.rri.session.rri_client import RriClient
@@ -18,7 +18,7 @@ class RriExtensionPart:
     - `organisation`: a callable that gives the extension's typed object of a regacc INFO;
     - `releaseProcess.create`: `fields(object)` gives the fields of TRANSIT that the extension's typed object states."""
     extension_id: str
-    gateways: Callable[[RriClient], object] | None = None
+    gateways: Callable[[RriClient, Sequence["RriExtensionPart"]], object] | None = None
     message_types: tuple[RriMessageType, ...] = ()
     members: Mapping[str, object] = field(default_factory=dict)
 
