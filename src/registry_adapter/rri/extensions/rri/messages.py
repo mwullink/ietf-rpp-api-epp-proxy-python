@@ -7,7 +7,6 @@ from extensions.rri.core.model.bulk_message_event import BulkMessageEvent
 from extensions.rri.core.model.contact_verification_message_event import ContactVerificationMessageEvent
 from extensions.rri.core.model.domain_status_message_event import DomainStatusMessageEvent
 from extensions.rri.core.model.message_kind import RriMessageKind
-from extensions.rri.core.model.notice_message_event import NoticeMessageEvent
 from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
 from registry_adapter.rri.commands.shared.rri_time import utc_time
 from registry_adapter.rri.extensions.messages.references import contact_reference, domain_reference, registry_notices
@@ -18,17 +17,6 @@ from registry_adapter.rri.xml.generated.message_5_0 import Message, MsgTypeType
 
 def _expiry(message: Message, kind: RriMessageKind, element) -> BulkMessageEvent:
     return BulkMessageEvent(kind=kind, objects=tuple(domain_reference(domain, utc_time(domain.expire)) for domain in element.domain))
-
-
-def _notice_event(kind: RriMessageKind, element, subject) -> NoticeMessageEvent:
-    return NoticeMessageEvent(kind=kind, object=subject, notices=registry_notices(element.message))
-
-
-def _domain_notice(kind: RriMessageKind, attribute: str):
-    def translate(message: Message):
-        element = getattr(message, attribute)
-        return _notice_event(kind, element, domain_reference(element.domain))
-    return translate
 
 
 def _domain_status(message: Message):
@@ -64,8 +52,6 @@ MESSAGE_TYPES = (
     _extension(RriMessageKind.EXPIRE_WARNING, MsgTypeType.EXPIRE_WARNING,
                lambda m: _expiry(m, RriMessageKind.EXPIRE_WARNING, m.expire_warning)),
     _extension(RriMessageKind.EXPIRE, MsgTypeType.EXPIRE, lambda m: _expiry(m, RriMessageKind.EXPIRE, m.expire)),
-    _extension(RriMessageKind.DOMAIN_TRANSIT, MsgTypeType.DOMAIN_TRANSIT,
-               _domain_notice(RriMessageKind.DOMAIN_TRANSIT, "domain_transit")),
     _extension(RriMessageKind.DOMAIN_STATUS_UPDATE, MsgTypeType.DOMAIN_STATUS_UPDATE, _domain_status),
     _extension(RriMessageKind.CONTACT_VERIFICATION_REQUIRED, MsgTypeType.CONTACT_VERIFICATION_REQUIRED, _contact_verification),
 )

@@ -90,7 +90,7 @@ def block_of(record: VerificationInformation) -> rri.VerificationInformationType
 
 
 class ContactMembers:
-    """What the rri extension adds to the contact commands (`RriExtensionPart.contact_members`)."""
+    """What the rri extension adds to the contact commands (`MEMBERS["contact"]`)."""
 
     def read(self, data) -> ContactVerifications:
         """The records of a contact INFO."""

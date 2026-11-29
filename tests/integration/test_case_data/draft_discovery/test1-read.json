@@ -201,6 +201,13 @@
                   "id": "io.github.pawel-kow.rpp.authinfo",
                   "version": "0.1.0",
                   "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json"
+                },
+                {
+                  "@type": "extension",
+                  "name": "RPP Release",
+                  "id": "io.github.pawel-kow.rpp.release",
+                  "version": "0.1.0",
+                  "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json"
                 }
               ],
               "profiles": [],
@@ -258,6 +265,13 @@
                   "id": "io.github.pawel-kow.rpp.authinfo",
                   "version": "0.1.0",
                   "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json"
+                },
+                {
+                  "@type": "extension",
+                  "name": "RPP Release",
+                  "id": "io.github.pawel-kow.rpp.release",
+                  "version": "0.1.0",
+                  "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json"
                 }
               ],
               "profiles": [
@@ -320,6 +334,13 @@
               "id": "io.github.pawel-kow.rpp.authinfo",
               "version": "0.1.0",
               "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json"
+            },
+            {
+              "@type": "extension",
+              "name": "RPP Release",
+              "id": "io.github.pawel-kow.rpp.release",
+              "version": "0.1.0",
+              "url": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json"
             }
           ]
         },

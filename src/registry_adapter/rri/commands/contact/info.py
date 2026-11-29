@@ -22,7 +22,7 @@ def not_found(handle: str, what: str, client_transaction_id):
 
 def rri_contact_info(client, handle: str, client_transaction_id=None, members: dict | None = None):
     """Contact INFO of a PERSON or an ORG. A REQUEST contact is a request contact, not a contact (gap Q2). `members` are
-    the contact members of the extensions (`RriExtensionPart.contact_members`, by extension id), which read what they add."""
+    the contact members of the extensions (`MEMBERS["contact"]`, by extension id), which read what they add."""
     resp = rri_info(client, handle, client_transaction_id)
     data = getattr(resp, "payload", None)
     if data is None:

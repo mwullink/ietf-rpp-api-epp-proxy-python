@@ -48,7 +48,7 @@ EXPECTED = {
                                      "text": "AuthInfo letter could not be delivered"}]},
 }
 
-WITHOUT_AUTHINFO = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages")
+WITHOUT_AUTHINFO = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.release")
 
 
 @pytest.mark.parametrize("msg_type", EXPECTED)

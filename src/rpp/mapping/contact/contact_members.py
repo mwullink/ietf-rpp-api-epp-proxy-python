@@ -8,9 +8,4 @@ the backend removes what it held. Under a preset without the extension the mappe
 for the extension, which the backend reads as "keep what is stored" (spec-issues.md, "Full update of a member an extension adds")."""
 from rpp.mapping.shared.member_mappers import MemberMappers
 
-
-def _joined(results: list[dict]) -> dict:
-    return {extension_id: value for result in results for extension_id, value in result.items()}
-
-
-CONTACT_MEMBERS = MemberMappers(merge=_joined)
+CONTACT_MEMBERS = MemberMappers()

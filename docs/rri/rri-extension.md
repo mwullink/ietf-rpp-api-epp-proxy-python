@@ -24,7 +24,7 @@ organization = "DENIC"
 
 .# Abstract
 
-This document defines a private extension of the RESTful Provisioning Protocol (RPP) for a server whose registry operates the DENIC Registry Robot Interface (RRI) version 5.0. The extension defines the Request Contact Data Object, adds the General Request and Abuse contacts to the Domain Name Data Object, adds the General Request and Abuse URI Templates of a registrar to the Organisation Data Object, adds verification information to the Contact Data Object, adds the data of the domain to the Create operation of the Domain Transfer Process Object, defines Process Objects with which a client reads the verification of the holders that the registry requires for a domain name and releases a domain name to the registry. It also defines message types for the notifications of the registry about the release, the status, and the expiry of domain names, and the verification of contacts, which use the Component Objects of the message components extension.
+This document defines a private extension of the RESTful Provisioning Protocol (RPP) for a server whose registry operates the DENIC Registry Robot Interface (RRI) version 5.0. The extension defines the Request Contact Data Object, adds the General Request and Abuse contacts to the Domain Name Data Object, adds the General Request and Abuse URI Templates of a registrar to the Organisation Data Object, adds verification information to the Contact Data Object, adds the data of the domain to the Create operation of the Domain Transfer Process Object, defines a Process Object with which a client reads the verification of the holders that the registry requires for a domain name, and adds to the Release Process Object of the release extension the choice whether the name servers of the domain name are kept. It also defines message types for the notifications of the registry about the status and the expiry of domain names, and the verification of contacts, which use the Component Objects of the message components extension.
 
 {mainmatter}
 
@@ -52,12 +52,12 @@ Verification information
 : The registry requires its clients to verify the name, the postal address, and the email address of the holders of domain names, as the Directive (EU) 2022/2555 (NIS2) [@NIS2] requires of the registry. A client states each verification of a contact, with its result, its evidence, and its method, and the registry holds up to five such records per contact. After a risk assessment of a domain name, the registry sets deadlines by which verification information for its holders must be provided, after which it places the domain name on hold and then deletes it. The base specifications define no data element for the verification of a contact and no object for the deadlines.
 
 Release
-: The sponsoring client can return a domain name to the registry, which then administers it in place of a sponsoring client until another client takes it over, and chooses whether the name servers of the domain name are kept. The base specifications define no operation for it: the Delete operation [@!I-D.ietf-rpp-data-objects, section 11.3.5] deletes the domain name, and a push transfer [@!I-D.ietf-rpp-data-objects, section 2.7.7] designates a client as the gaining client.
+: The sponsoring client can return a domain name to the registry, which then administers it in place of a sponsoring client until another client takes it over, and chooses whether the name servers of the domain name are kept. The release and the message type of its notification are defined in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], which keeps the name servers. The base specifications and that extension define no data element for the choice.
 
 Registry notifications
-: The registry queues notifications of fifteen kinds for a client, for example a warning that domain names expire, a change of a domain name by the registry, or a request to verify a contact. The base specifications define message types for a few of them only [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data. Some notifications name several objects, while the Base Message Object refers to one object. The notifications of a lock of a domain name and of its removal are message types of the extension `io.github.pawel-kow.rpp.domain-lock` [@RPP-DOMAIN-LOCK], those of a change or a deletion of a domain name or a contact by the registry are message types of the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES], and those of the expiry, the issue, and the withdrawal of authorisation information are message types of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO]. This extension defines message types for the other notifications. All of them use the Component Objects of the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES].
+: The registry queues notifications of fifteen kinds for a client, for example a warning that domain names expire, a change of a domain name by the registry, or a request to verify a contact. The base specifications define message types for a few of them only [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data. Some notifications name several objects, while the Base Message Object refers to one object. The notifications of a lock of a domain name and of its removal are message types of the extension `io.github.pawel-kow.rpp.domain-lock` [@RPP-DOMAIN-LOCK], those of a change or a deletion of a domain name or a contact by the registry are message types of the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES], those of the expiry, the issue, and the withdrawal of authorisation information are message types of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], and that of the release of a domain name by the registry is a message type of the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE]. This extension defines message types for the other notifications. All of them use the Component Objects of the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES].
 
-The registry also limits what a client provisions with the data elements of the base specifications: it holds no host objects, a domain name has at least one holder, and the contacts of a domain name are its holders and its request contacts. These limits only constrain, so they are not part of the extension. They are specified as the DENIC RRI profile (`de.denic.rpp.profile.rri`, [rri-profile](rri-profile.md)). The preset `de.denic.rpp.preset.rri` ([rri-preset](rri-preset.md)) contains the extension, the message components extension, the extensions of the messages of the registry, and the authorisation information extension, without the profile, and the preset `de.denic.rpp.preset.rri-strict` ([rri-strict-preset](rri-strict-preset.md)) applies the profile as well.
+The registry also limits what a client provisions with the data elements of the base specifications: it holds no host objects, a domain name has at least one holder, and the contacts of a domain name are its holders and its request contacts. These limits only constrain, so they are not part of the extension. They are specified as the DENIC RRI profile (`de.denic.rpp.profile.rri`, [rri-profile](rri-profile.md)). The preset `de.denic.rpp.preset.rri` ([rri-preset](rri-preset.md)) contains the extension, the message components extension, the extensions of the messages of the registry, the authorisation information extension, and the release extension, without the profile, and the preset `de.denic.rpp.preset.rri-strict` ([rri-strict-preset](rri-strict-preset.md)) applies the profile as well.
 
 ## Conventions and Terminology {#terminology}
 
@@ -91,9 +91,9 @@ The General Request and Abuse URI Templates of a registrar are defined as data e
 
 The verification information of a contact is a data element of the Contact Data Object, the Verifications (`verifications`), whose Data Type is a new Component Object, the Verification Information Object (#verification-information). It describes the contact, not a domain name, and a client provides it with the contact in the Create and Update operations, where the registry takes it. The verification that the registry requires for a domain name is a new Process Object of the Domain Name Data Object, the Verification Process Object (#verification-process), and not a data element of the domain name: the server starts and ends it after a risk assessment, it has deadlines, and a client completes it through the Contact Data Objects of the holders and not with an operation on the domain name. A client can therefore only read it.
 
-The release of a domain name is a new Process Object of the Domain Name Data Object, the Release Process Object (#release-process), and not an operation of the Domain Name Data Object. The base specifications map no operation of a Data Object beyond the uniform interface to an endpoint [@!I-D.ietf-rpp-core, section 16.1], and the Delete operation takes no input, so that a delete that carries data needs a new process [@!I-D.ietf-rpp-core, section 16.1.4]. A release is not a push transfer either: it designates no gaining client, and the registry is not a client.
+The release of a domain name is defined in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], as a Process Object of the Domain Name Data Object, so that a server of another registry can offer it without this extension. The choice whether the name servers are kept is a data element that this extension adds to the Release Process Object (#release-process), as [@!I-D.wullink-rpp-extension-guidelines, section 5.1] describes for a change of an existing object, the way an extension adds a data element to the Data Object of another extension. A release without the choice keeps the name servers.
 
-The notifications of the registry are defined as message types that extend the Base Message Object [@!I-D.ietf-rpp-data-objects, section 9.19.1], as [@!I-D.ietf-rpp-data-objects, section 5] recommends for extensions. Where a message type of the base specifications fits a notification, it is used: the notification of a completed transfer to the losing client is a Transfer Outcome Message Object. A message type for a notification that names several objects extends the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES], which holds a list of object references in place of the single Object Type and Object Identifier of the Base Message Object. The notifications that a registry without the RRI can send as well, the lock of a domain name and a change or deletion by the registry, are message types of the extensions `io.github.pawel-kow.rpp.domain-lock` and `io.github.pawel-kow.rpp.registry-changes`, so that a server of another registry can offer them without this extension. The Process Objects of authorisation information and the message types about it are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], for the same reason. The Component Objects that the message types of these extensions and of this extension share are defined once, in the message components extension, so that each `@type` value has one definition.
+The notifications of the registry are defined as message types that extend the Base Message Object [@!I-D.ietf-rpp-data-objects, section 9.19.1], as [@!I-D.ietf-rpp-data-objects, section 5] recommends for extensions. Where a message type of the base specifications fits a notification, it is used: the notification of a completed transfer to the losing client is a Transfer Outcome Message Object. A message type for a notification that names several objects extends the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES], which holds a list of object references in place of the single Object Type and Object Identifier of the Base Message Object. The notifications that a registry without the RRI can send as well, the lock of a domain name and a change or deletion by the registry, are message types of the extensions `io.github.pawel-kow.rpp.domain-lock` and `io.github.pawel-kow.rpp.registry-changes`, so that a server of another registry can offer them without this extension. The Process Objects of authorisation information and the message types about it are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], and the release of a domain name and its message type in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], for the same reason. The Component Objects that the message types of these extensions and of this extension share are defined once, in the message components extension, so that each `@type` value has one definition.
 
 The extension is a dependent extension of the message components extension, which states how its message types become part of the Message Data Object, and names them in the member `rpp:messages` of its schema document (#message-type-mapping), because the base specifications define no extension point for message types [@!RPP-MESSAGES].
 
@@ -108,11 +108,13 @@ This section identifies the extension.
 | Version              | 0.4.0                                                                                         |
 | RPP version          | [@!I-D.ietf-rpp-core], [@!I-D.ietf-rpp-data-objects], [@!I-D.ietf-rpp-json]                   |
 | Schema `$id`         | <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json> |
-| Changed base objects | `domainName`, `contact`, `organisation`, `processes`, `domainTransferProcess`, `message`      |
-| New objects          | `requestContact`, `requestContactAvailability`, `requestTemplate`, `verificationInformation`, `holderVerification`, `verificationProcess`, `releaseProcess`, and the message types of (#message-types) |
+| Changed base objects | `domainName`, `contact`, `organisation`, `processes`, `domainTransferProcess`, `message`, `releaseProcess` of `io.github.pawel-kow.rpp.release` |
+| New objects          | `requestContact`, `requestContactAvailability`, `requestTemplate`, `verificationInformation`, `holderVerification`, `verificationProcess`, and the message types of (#message-types) |
 Table: Extension Overview
 
 A server that offers a preset with this extension MUST offer the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES] in the same preset, in version 0.1.0 or a later version with the same major version. The message types of (#message-types) refer to its Component Objects.
+
+A server that offers a preset with this extension MUST offer the release extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE] in the same preset, in version 0.1.0 or a later version with the same major version. The extension adds members to the definitions `ext.release.releaseProcess.create` and `ext.release.releaseProcess.read` of the release extension, so a preset that has it without the release extension is invalid.
 
 # External Data Types {#external-data-types}
 
@@ -246,7 +248,7 @@ None.
 
 ### Data Elements {#processes-data-elements}
 
-The following data elements are added to the Processes Object [@!I-D.ietf-rpp-data-objects, section 9.16], as it requires for the Process Objects that an extension defines.
+The following data element is added to the Processes Object [@!I-D.ietf-rpp-data-objects, section 9.16], as it requires for the Process Objects that an extension defines.
 
 * Verification Processes
   * Identifier: verificationProcess
@@ -256,16 +258,7 @@ The following data elements are added to the Processes Object [@!I-D.ietf-rpp-da
   * Direct Access: true
   * Description: The verification processes of the owning domain name.
   * Constraints: (None)
-* Release Processes
-  * Identifier: releaseProcess
-  * Cardinality: 0+
-  * Mutability: read-only
-  * Data Type: Aggregation[Release Process Object]
-  * Direct Access: true
-  * Description: The release processes initiated on the owning domain name.
-  * Constraints: (None)
-
-These data elements appear only in the Processes Object of a Domain Name Data Object.
+This data element appears only in the Processes Object of a Domain Name Data Object.
 
 ## Message Data Object {#message}
 
@@ -530,7 +523,6 @@ This section defines the message types of the extension. A server uses each of t
 | ---------- | ------- | ------- |
 | `domainExpiryWarningMessage` | `bulkBaseMessage` | several domain names |
 | `domainExpiryMessage` | `bulkBaseMessage` | several domain names |
-| `domainReleaseMessage` | `baseMessage` | a domain name |
 | `domainStatusMessage` | `baseMessage` | a domain name |
 | `contactVerificationMessage` | `baseMessage` | a contact |
 Table: Message Types of the Extension
@@ -568,23 +560,6 @@ Table: Message Types of the Extension
     * Description: The domain names that expired, each with the date and time of its expiry.
     * Constraints:
       * The Object Type of each entry MUST be `domainName`.
-
-### Domain Release Message Object {#domain-release-message}
-
-* Name: Domain Release Message Object
-* Identifier: domainReleaseMessage
-* Extends: Base Message Object
-* Description: Notification for the sponsoring client that a domain name was released to the registry, which administers it in place of a sponsoring client.
-* Data Elements:
-  * Notices
-    * Identifier: notices
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: Registry Notice Object [@!RPP-MESSAGES]
-    * Description: The notices of the registry about the event that the message reports.
-    * Constraints: (None)
-
-The Object Type (`objectType`) is `domainName`, and the Object Identifier (`objectId`) is the name of the domain name.
 
 ### Domain Status Message Object {#domain-status-message}
 
@@ -753,9 +728,45 @@ The server MUST reject a transfer request without Object Authorisation, and a tr
 
 The Read (Transfer Query), Delete (Transfer Cancel), Approve, and Reject operations are not supported. A push transfer is not supported.
 
+## Release Process Object {#release-process}
+
+* Identifier: releaseProcess
+
+The extension adds a data element to the Release Process Object of the release extension [@!RPP-RELEASE].
+
+### Data Elements {#release-process-data-elements}
+
+* Keep Name Servers
+  * Identifier: keepNameservers
+  * Cardinality: 0-1
+  * Mutability: create-only
+  * Data Type: Boolean
+  * Description: Whether the server keeps the name servers of the domain name, which are its Nameservers (`nameservers`) or the `ns` records of its DNS Data (`dns`). With the value `false`, the server replaces them with name servers of its own choice.
+  * Constraints: (None)
+
+### Operations {#release-process-operations}
+
+#### Create {#release-process-create}
+
+* Identifier: create
+
+When the Create operation has no Keep Name Servers, the server MUST keep the name servers of the domain name. The output contains the Keep Name Servers that applied.
+
+A server that supports the extension completes a release as follows, in addition to [@!RPP-RELEASE]:
+
+* The Authorisation Information (`authInfo`) of the domain name is removed, and with it its Authorisation Information Process Object [@RPP-AUTHINFO]. Authorisation information that the server issued to the registrants [@RPP-AUTHINFO] is not affected.
+* The General Request Contact (`generalRequest`) and the Abuse Contact (`abuse`) are removed.
+* The DNSSEC records, the `ds` and `dnskey` records of the DNS Data (`dns`), are removed.
+* With Keep Name Servers `false`, the name servers are replaced.
+* The holders are kept.
+
+A client becomes the sponsoring client of a released domain name by a transfer request with the data of the domain name (#transfer-create).
+
+The server MUST reject a Create for a domain name whose status its policy does not allow a release in, and a Create for a domain name that is locked against changes through the protocol.
+
 # New Process Objects {#new-process-objects}
 
-This section defines the Process Objects that the extension introduces. Their Owner Data Object is the Domain Name Data Object.
+This section defines the Process Object that the extension introduces. Its Owner Data Object is the Domain Name Data Object.
 
 ## Verification Process Object {#verification-process}
 
@@ -819,61 +830,9 @@ The server MUST respond to a Read for a domain name for which it requires no ver
 
 The Create, Update, and Delete operations are not supported.
 
-## Release Process Object {#release-process}
-
-* Name: Release Process Object
-* Identifier: releaseProcess
-* Unique Identifier: processId
-* Extends: Base Process Object
-* Description: Represents the release of a domain name by its sponsoring client to the server, which then administers the domain name in place of a sponsoring client. Creating this object releases the domain name.
-
-### Data Elements {#release-process-data-elements}
-
-* Keep Name Servers
-  * Identifier: keepNameservers
-  * Cardinality: 0-1
-  * Mutability: create-only
-  * Data Type: Boolean
-  * Description: Whether the server keeps the name servers of the domain name, which are its Nameservers (`nameservers`) or the `ns` records of its DNS Data (`dns`). With the value `false`, the server replaces them with name servers of its own choice.
-  * Constraints: (None)
-
-### Operations {#release-process-operations}
-
-#### Create {#release-process-create}
-
-* Identifier: create
-
-The Create operation releases a domain name.
-
-* Input:
-  * Reference: Owner Data Object
-  * Object: Release Process Object
-* Output:
-  * Object: Release Process Object
-* Authorisation:
-  * Only the sponsoring client is authorised to perform this operation.
-
-When the Create operation has no Keep Name Servers, the server MUST keep the name servers of the domain name. The output contains the Keep Name Servers that applied.
-
-The release is completed immediately. The client is then no longer the sponsoring client of the domain name, and the release changes the domain name as follows:
-
-* The Authorisation Information (`authInfo`) of the domain name is removed, and with it its Authorisation Information Process Object [@RPP-AUTHINFO]. Authorisation information that the server issued to the registrants [@RPP-AUTHINFO] is not affected.
-* The General Request Contact (`generalRequest`) and the Abuse Contact (`abuse`) are removed.
-* The DNSSEC records, the `ds` and `dnskey` records of the DNS Data (`dns`), are removed.
-* With Keep Name Servers `false`, the name servers are replaced.
-* The holders are kept.
-
-A client becomes the sponsoring client of a released domain name by a transfer request (#transfer-create).
-
-The server MUST reject a Create for a domain name whose status its policy does not allow a release in, and a Create for a domain name that is locked against changes through the protocol.
-
-The response to the Create informs the client of the release. When a domain name is released other than by a Create of its sponsoring client, for example by the registry at the request of the registrant, the server informs the sponsoring client with a message whose Data is a Domain Release Message Object (#domain-release-message). A client can also receive a Domain Release Message Object for a domain name that it released itself.
-
-The Read, Update, and Delete operations are not supported.
-
 # Endpoints {#endpoints}
 
-This section lists the endpoints that result from the new Data Object and the new Process Objects, derived by the rules of [@!I-D.ietf-rpp-core, section 16.1]. The `plural()` function applied to the Identifiers `requestContact`, `verificationProcess`, and `releaseProcess` gives the path segments `requestContacts`, `verificationProcesses`, and `releaseProcesses`. This section is non-normative.
+This section lists the endpoints that result from the new Data Object and the new Process Object, derived by the rules of [@!I-D.ietf-rpp-core, section 16.1]. The `plural()` function applied to the Identifiers `requestContact` and `verificationProcess` gives the path segments `requestContacts` and `verificationProcesses`. This section is non-normative.
 
 | Operation                     | HTTP Method | URL path                             |
 | ----------------------------- | ----------- | ------------------------------------ |
@@ -887,12 +846,11 @@ Table: Endpoints of the Request Contact Data Object
 | Operation                                      | HTTP Method | URL path                                                  |
 | ---------------------------------------------- | ----------- | --------------------------------------------------------- |
 | Verification: read                             | GET         | /domainNames/{id}/processes/verificationProcesses/latest  |
-| Release: create                                | POST        | /domainNames/{id}/processes/releaseProcesses              |
-Table: Endpoints of the Process Objects
+Table: Endpoints of the Process Object
 
-A server that assigns no Process ID exposes no process resource. It responds to a Create of the Release Process Object with HTTP status code 200 (OK) and without a `Location` header field [@!I-D.ietf-rpp-core, section 16.1.4], and serves the Read of a Verification Process Object at `latest` only.
+A server that assigns no Process ID serves the Read of a Verification Process Object at `latest` only.
 
-The data elements that the extension adds to the Domain Name Data Object, the Contact Data Object, the Organisation Data Object, and the Domain Transfer Process Object do not have Direct Access and add no endpoints. The message types of the extension add no endpoints either: a client retrieves them at the messages endpoint [@!I-D.ietf-rpp-core, section 16.10] and selects them with the `type` query parameter (#message-operations).
+The data elements that the extension adds to the Domain Name Data Object, the Contact Data Object, the Organisation Data Object, the Domain Transfer Process Object, and the Release Process Object do not have Direct Access and add no endpoints. The message types of the extension add no endpoints either: a client retrieves them at the messages endpoint [@!I-D.ietf-rpp-core, section 16.10] and selects them with the `type` query parameter (#message-operations).
 
 The endpoints behave as defined for the corresponding operations in [@!I-D.ietf-rpp-core, section 16]:
 
@@ -975,29 +933,6 @@ RPP-Cltrid: ABC-12350
 RPP-Authorization: authinfo value=QWJjMjM0NTY3OA==
 ```
 
-Example Release create request:
-
-```http
-POST /domainNames/foo.example/processes/releaseProcesses HTTP/1.1
-Host: rpp.example
-Authorization: Bearer <token>
-Accept: application/rpp+json
-Content-Type: application/rpp+json
-RPP-Cltrid: ABC-12351
-Content-Length: 63
-```
-
-Example Release create response:
-
-```http
-HTTP/1.1 200 OK
-Date: Sat, 14 Nov 2026 12:00:00 GMT
-Content-Type: application/rpp+json
-RPP-Svtrid: XYZ-12351
-RPP-Cltrid: ABC-12351
-RPP-Code: 01000
-```
-
 Example request for the oldest message about the status of a domain name or the verification of a contact:
 
 ```http
@@ -1012,7 +947,7 @@ RPP-Cltrid: ABC-12347
 
 This section defines the JSON representation of the new and updated objects, following the rules of [@!I-D.ietf-rpp-json, section 4] and the Extension Framework of [@!I-D.ietf-rpp-json, section 7].
 
-The extension defines one JSON Schema document, <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json>. Its definitions are shown below. Every definition of the extension has the prefix `ext.rri.`. It refers to the Component Objects of the message components extension by their names, `#/$defs/ext.messages.<definition>` [@!RPP-MESSAGES].
+The extension defines one JSON Schema document, <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json>. Its definitions are shown below. Every definition of the extension has the prefix `ext.rri.`. It refers to the Component Objects of the message components extension by their names, `#/$defs/ext.messages.<definition>` [@!RPP-MESSAGES]. It adds members to definitions of the release extension, which it names by the `$id` of its schema document [@!RPP-RELEASE].
 
 ## Extension Mapping {#extension-mapping}
 
@@ -1029,12 +964,14 @@ The Extension Mapper maps the base definitions to the definitions of the extensi
     "#/$defs/contact.update": "#/$defs/ext.rri.contact.update",
     "#/$defs/organisation.read": "#/$defs/ext.rri.organisation.read",
     "#/$defs/processes.read": "#/$defs/ext.rri.processes.read",
-    "#/$defs/domainTransferProcess.create": "#/$defs/ext.rri.domainTransferProcess.create"
+    "#/$defs/domainTransferProcess.create": "#/$defs/ext.rri.domainTransferProcess.create",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json#/$defs/ext.release.releaseProcess.create": "#/$defs/ext.rri.releaseProcess.create",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json#/$defs/ext.release.releaseProcess.read": "#/$defs/ext.rri.releaseProcess.read"
   }
 }
 ```
 
-The keys of the Extension Mapper and the `$ref` values refer to the base definitions by their keys in the shared `$defs` object [@!I-D.ietf-rpp-json, section 4.10], because the JSON Schema document of the base specifications has no `$id` yet.
+The keys of the Extension Mapper and the `$ref` values refer to the base definitions by their keys in the shared `$defs` object [@!I-D.ietf-rpp-json, section 4.10], because the JSON Schema document of the base specifications has no `$id` yet. The keys for the Release Process Object name the definitions of the release extension by the `$id` of its schema document and the pointer of the definition, as for a definition of another extension.
 
 The schema document states the Name, Identifier, Version, and New objects of (#overview) in the property `rpp:extension`:
 
@@ -1058,7 +995,6 @@ The schema document maps the Identifier of each message type of the extension to
   "rpp:messages": {
     "domainExpiryWarningMessage": "#/$defs/ext.rri.domainExpiryWarningMessage.read",
     "domainExpiryMessage": "#/$defs/ext.rri.domainExpiryMessage.read",
-    "domainReleaseMessage": "#/$defs/ext.rri.domainReleaseMessage.read",
     "domainStatusMessage": "#/$defs/ext.rri.domainStatusMessage.read",
     "contactVerificationMessage": "#/$defs/ext.rri.contactVerificationMessage.read"
   }
@@ -1417,26 +1353,6 @@ Domain Expiry Message Object:
 }
 ```
 
-Domain Release Message Object:
-
-<!-- definition ext.rri.domainReleaseMessage.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.domainReleaseMessage.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "domainReleaseMessage", "readOnly": true },
-        "objectType": { "type": "string", "const": "domainName", "readOnly": true },
-        "objectId": { "type": "string", "readOnly": true },
-        "notices": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ext.messages.registryNotice.read" }, "readOnly": true }
-      },
-      "required": ["@type", "objectType", "objectId", "notices"]
-    }
-  }
-}
-```
-
 Domain Status Message Object:
 
 <!-- definition ext.rri.domainStatusMessage.read -->
@@ -1536,11 +1452,6 @@ Read response schema:
           "type": "array",
           "items": { "$ref": "#/$defs/ext.rri.verificationProcess.reference" },
           "readOnly": true
-        },
-        "releaseProcess": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/ext.rri.releaseProcess.reference" },
-          "readOnly": true
         }
       }
     }
@@ -1613,9 +1524,11 @@ The Holder Verification Object:
 
 ## Release Process Object {#json-release-process}
 
+The sub-schemas that add the Keep Name Servers to the Release Process Object. A sub-schema declares no member that the Release Process Object declares, and requires no member, as [@!I-D.ietf-rpp-json, section 7] requires of an extension.
+
 ### Create
 
-Create request schema:
+Create request sub-schema:
 
 <!-- definition ext.rri.releaseProcess.create -->
 ```json
@@ -1624,16 +1537,14 @@ Create request schema:
     "ext.rri.releaseProcess.create": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "releaseProcess" },
         "keepNameservers": { "type": "boolean", "writeOnly": true }
-      },
-      "required": ["@type"]
+      }
     }
   }
 }
 ```
 
-Response schema of the Create operation:
+Sub-schema of the response of the Create operation:
 
 <!-- definition ext.rri.releaseProcess.read -->
 ```json
@@ -1642,29 +1553,8 @@ Response schema of the Create operation:
     "ext.rri.releaseProcess.read": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "releaseProcess", "readOnly": true },
-        "processId": { "type": "string", "readOnly": true },
         "keepNameservers": { "type": "boolean", "readOnly": true }
-      },
-      "required": ["@type"]
-    }
-  }
-}
-```
-
-### Reference
-
-<!-- definition ext.rri.releaseProcess.reference -->
-```json
-{
-  "$defs": {
-    "ext.rri.releaseProcess.reference": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "releaseProcess" },
-        "processId": { "type": "string", "readOnly": true }
-      },
-      "required": ["@type", "processId"]
+      }
     }
   }
 }
@@ -2546,7 +2436,6 @@ Data Elements
 | Element Identifier   | Element Name                              | Card. | Mutability | Data Type                                                | Description                                                              |
 | -------------------- | ----------------------------------------- | ----- | ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
 | verificationProcess  | Verification Processes                    | 0+    | read-only  | Aggregation[Verification Process Object]                 | The verification processes of the owning domain name.                    |
-| releaseProcess       | Release Processes                         | 0+    | read-only  | Aggregation[Release Process Object]                      | The release processes initiated on the owning domain name.               |
 
 Object: verificationProcess
 
@@ -2570,25 +2459,13 @@ Data Elements
 
 Operations: read. Input Data Elements: (None). Parameters: (None).
 
-Object: releaseProcess
-
-Object Name: Release Process Object
-
-Object Type: Process
-
-Extends: baseProcess
-
-Description: Represents the release of a domain name by its sponsoring client to the registry.
-
-Reference: [This-ID]
+Object: releaseProcess (additions)
 
 Data Elements
 
 | Element Identifier | Element Name      | Card. | Mutability  | Data Type | Description |
 | ------------------ | ----------------- | ----- | ----------- | --------- | ----------- |
 | keepNameservers    | Keep Name Servers | 0-1   | create-only | Boolean   | Whether the server keeps the name servers of the domain name. |
-
-Operations: create. Input Data Elements: (None). Parameters: (None).
 
 Object: domainExpiryWarningMessage
 
@@ -2625,24 +2502,6 @@ Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
 | objects | Objects | 1+ | read-only | Dated Object Reference Object | The domain names that expired, each with the date and time of its expiry. |
-
-Object: domainReleaseMessage
-
-Object Name: Domain Release Message Object
-
-Object Type: Component
-
-Extends: baseMessage
-
-Description: Notification for the sponsoring client that a domain name was released to the registry, which administers it in place of a sponsoring client.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| notices | Notices | 1+ | read-only | Registry Notice Object | The notices of the registry about the event that the message reports. |
 
 Object: domainStatusMessage
 
@@ -2700,7 +2559,7 @@ The extension inherits the authentication and authorisation services of the obje
 
 The Object Authorisation of a transfer request is passed to the registry. A server MUST NOT record it in logs.
 
-A release cannot be undone by the client that requested it. The client is no longer the sponsoring client, the authorisation information that it set is removed, and with Keep Name Servers `false` the domain name no longer resolves to its name servers (#release-process-create). The client becomes the sponsoring client again only by a transfer request with authorisation information that the registrant provides, for example authorisation information that the server issued to the registrants [@RPP-AUTHINFO]. Only the sponsoring client is authorised to release a domain name.
+The security considerations of the release extension [@!RPP-RELEASE] apply to a release. A release removes the authorisation information that the client set, and with Keep Name Servers `false` the domain name no longer resolves to its name servers (#release-process-create). The client becomes the sponsoring client again only by a transfer request with authorisation information that the registrant provides, for example authorisation information that the server issued to the registrants [@RPP-AUTHINFO].
 
 A server forwards the URI Template to the registry, which expands it with a sample domain name on creation and rejects a template that it cannot expand. A server that does not forward the template to such a registry MUST check the constraints of (#request-contact-data-elements) itself before it stores or publishes the template.
 
@@ -2714,7 +2573,7 @@ A Verification Information Object records how the contact information of a holde
 
 The server discloses the complete verification information of a contact to the sponsoring client only, in the Read of the contact and of the Verification Process Object of a domain name that the contact holds. To another client that presents the Object Authorisation of a domain name, it discloses the Claims and the Result of the verification information of each holder, without the Handle ID of the holder. It discloses verification information to no other client, and the registry does not publish it. A server MUST NOT record the data elements of a Verification Information Object in logs.
 
-The Release Process Object carries no personal data. A release keeps the holders of the domain name, whose data the registry then holds without a sponsoring client.
+The Keep Name Servers carries no personal data. A release keeps the holders of the domain name, whose data the registry then holds without a sponsoring client.
 
 The message types of the extension name contacts by their Handle ID and carry no contact information, such as the name or the postal address of a holder. The Claims of a Contact Verification Message Object name the kinds of contact information to verify, not their values, and the message types carry no verification information.
 
@@ -2734,6 +2593,7 @@ The variable `{Ulabel}` expands to the U-label of the domain name. The encoding 
 * move the domain lock and domain unlock message types to the extension io.github.pawel-kow.rpp.domain-lock #261
 * move the domain update, contact update, domain deletion and contact deletion message types to the extension io.github.pawel-kow.rpp.registry-changes #261
 * move the authorisation information process and authorisation information issue process objects, their data elements of the processes object, and the authorisation information expiry, issue and withdrawal message types to the extension io.github.pawel-kow.rpp.authinfo #262
+* move the release process object, its data element of the processes object, and the domain release message type to the extension io.github.pawel-kow.rpp.release, which a preset with this extension contains, and add the data element keepNameservers to its release process object #263
 
 {toc="exclude"}
 {numbered="false"}
@@ -2833,9 +2693,9 @@ Table: Mapping of verification information
 * The registry states the claims still to verify only in the notices of write responses and of messages (`16350000040`, `16350000041` with the argument `VerificationClaims`, and `contactVerificationRequired`), not in domain INFO, so the Verification Process Object has no list of them.
 * The Create, Update, and Delete of a Verification Process Object have no RRI command.
 
-The implementation serves the Release Process Object as follows:
+The implementation serves the Release Process Object of the extension `io.github.pawel-kow.rpp.release` [@RPP-RELEASE], with the Keep Name Servers of this extension, as follows:
 
-* A Create is a domain TRANSIT, with `disconnect="false"` when Keep Name Servers is `true` or absent and `disconnect="true"` when it is `false`. The registry does not document its default for a TRANSIT without `disconnect`, so the implementation always sends it, and `63360043403` and `63360063402` do not arise from a request of a client.
+* A Create is a domain TRANSIT. `keepNameservers` absent or `true` is `disconnect="false"`, and `false` is `disconnect="true"`, so a Create under a preset without this extension keeps the name servers. The registry does not document its default for a TRANSIT without `disconnect`, so the implementation always sends it, and `63360043403` and `63360063402` do not arise from a request of a client.
 * With `disconnect="true"` the registry replaces the name servers with an entry that points to a web page of the registry (on MTEST: one A entry at `www.<name>.`).
 * TRANSIT deletes the AuthInfo1 (the response states `16330088732`) and keeps an AuthInfo2. It removes the General Request and Abuse contacts and all DNSKEYs. The RegAcc loses access to the domain. Another RegAcc takes it over with CHPROV, after which the registry runs a risk assessment.
 * The registry allows TRANSIT of an own domain that is not `failed`. It refuses TRANSIT of a domain under Registry Lock (`53000080009`), which goes to TRANSIT only manually through the registry, and without `disconnect`.
@@ -2864,7 +2724,7 @@ The implementation maps the notifications of the registry (QUEUE-READ) to the me
 | `contactVerificationRequired` | `contactVerificationMessage` |
 Table: Message Types of RRI
 
-The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], and `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO]. A server maps a notification to them when its preset contains these extensions.
+The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], and `domainReleaseMessage` that of [@RPP-RELEASE]. A server maps a notification to them when its preset contains these extensions.
 
 The data of a notification maps as follows:
 
@@ -2987,6 +2847,14 @@ The registry does not document how it encodes a U-label in an expanded template.
 <reference anchor="RPP-AUTHINFO" target="https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/authinfo-extension.md">
   <front>
     <title>Authorisation Information Extension for the RESTful Provisioning Protocol (RPP)</title>
+    <author initials="P." surname="Kowalik" fullname="Pawel Kowalik"/>
+    <date year="2026" month="November"/>
+  </front>
+</reference>
+
+<reference anchor="RPP-RELEASE" target="https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/release-extension.md">
+  <front>
+    <title>Release Extension for the RESTful Provisioning Protocol (RPP)</title>
     <author initials="P." surname="Kowalik" fullname="Pawel Kowalik"/>
     <date year="2026" month="November"/>
   </front>

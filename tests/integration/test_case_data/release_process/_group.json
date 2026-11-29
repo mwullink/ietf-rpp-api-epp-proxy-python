@@ -4,5 +4,5 @@
       "contains": "create"
     }
   },
-  "comment": "Skipped on epp-docker: the release of a domain name is an extension of RRI."
+  "comment": "Skipped on epp-docker: the release of a domain name is the release extension, which only the RRI backend holds."
 }

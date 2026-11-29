@@ -17,7 +17,7 @@ Status: analysis only. No code has been changed.
 |---|---|
 | RRI transactions (ref §6) | 21 |
 | …that map directly (✅ in §2) | 8 (LOGIN, LOGOUT, contact CHECK, domain CHECK, domain DELETE, QUEUE-READ, QUEUE-DELETE, regacc INFO) |
-| …that map, with new orchestration or partial data (🟡 in §2) | 12 (contact CREATE/UPDATE/INFO, domain CREATE/UPDATE/CHHOLDER/INFO, CREATE-AUTHINFO1, DELETE-AUTHINFO1, CHPROV, and, as Process Objects of the `rri` extension, TRANSIT (#252), and of the `authinfo` extension, CREATE-AUTHINFO2 (#250)) |
+| …that map, with new orchestration or partial data (🟡 in §2) | 12 (contact CREATE/UPDATE/INFO, domain CREATE/UPDATE/CHHOLDER/INFO, CREATE-AUTHINFO1, DELETE-AUTHINFO1, CHPROV, and, as Process Objects of the `release` extension, TRANSIT (#252), and of the `authinfo` extension, CREATE-AUTHINFO2 (#250)) |
 | …that map only after a maintainer decision (🟠 in §2) | 1 (RESTORE) |
 | …that have no RPP operation (⛔ in §2) | 0 |
 | RPP operations the proxy implements over EPP that RRI cannot serve | hosts (all 7), contact delete, contact transfer (6), domain renew, domain transfer query/cancel/approve/reject |
@@ -63,7 +63,7 @@ Legend for **Fit**: ✅ direct; 🟡 maps, with new orchestration or partial dat
 | domain CHHOLDER (§6.9) | `domainNames_update`/`updatePartial` when `registrant` changes | 🟡 | Carries all domain data like UPDATE. Invalidates all AuthInfos. |
 | domain DELETE (§6.10) | `domainNames_delete` | ✅ | Moves to `redemptionPeriod` (30 days). The optional `Holder` cross-check is not used. |
 | domain RESTORE (§6.11) | `domainNameRestoreProcesses_create` | 🟠 | One step, no restore report. The EPP proxy does not implement restore today (501). See Q6. |
-| domain TRANSIT (§6.12) | `domainNameReleaseProcesses_create` (extension `rri`) | 🟡 | Releases the domain to DENIC: a create-only Process Object, not a push transfer (which designates a gaining client), see Q8. `disconnect` is always sent. Refused: another RegAcc 403, Registry Lock or `failed` 409. Not served by the base presets. |
+| domain TRANSIT (§6.12) | `domainNameReleaseProcesses_create` (extension `release`, `keepNameservers` of `rri`, [release-extension.md](../extensions/release-extension.md)) | 🟡 | Releases the domain to DENIC: a create-only Process Object, not a push transfer (which designates a gaining client), see Q8. `disconnect` is always sent. Refused: another RegAcc 403, Registry Lock or `failed` 409. Not served by the base presets. |
 | domain CHECK (§6.13) | `domainNames_availability`, `domainNames_availabilityHead` | ✅ | `free` → available. Every other status → not available, with the status as `reason`. Accepts the U-label and the A-label, see §3.1. |
 | domain INFO (§6.14) | `domainNames_read`, plus each read-back | 🟡 | `recursive=false` for reads. `RPP-Authorization` → `AuthInfo` for foreign domains. See §3.1 for the fields. |
 | domain CREATE-AUTHINFO1 (§6.15) | `authInfo` in domain create, PUT and PATCH; `authInfoProcess` create of the `authinfo` extension | 🟡 | The proxy hashes `authdata` (SHA-256, hex) and sends `AuthInfoHash`, never printed. The `authInfo` member has the registry's default lifetime, see Q4; the process sends the client's `expiryDate` as `expire` and checks no limit, see §4.3. |
@@ -220,7 +220,7 @@ Mapping of the 15 RRI message types (ref §9) to the RPP message data types:
 | RRI `msgType` | RPP `data` | Notes |
 |---|---|---|
 | `chprovAuthInfo` | `transferOutcomeMessage` (`trStatus` `serverApproved`, the process with the gaining client `new`) | No request or action dates beyond `msgtime`; `old`, the receiving RegAcc, is not represented. |
-| the 14 others | one message type each, of the `rri` extension (`domainExpiryWarningMessage`, `domainExpiryMessage`, `domainReleaseMessage`, `domainStatusMessage`, `contactVerificationMessage`), of `authinfo` (`authInfoExpiryMessage`, `authInfoIssueMessage`, `authInfoWithdrawalMessage`, [authinfo-extension.md](../extensions/authinfo-extension.md)), of `domain-lock` (`domainLockMessage`, `domainUnlockMessage`, [domain-lock-extension.md](../extensions/domain-lock-extension.md)) or of `registry-changes` (`domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, `contactDeletionMessage`, [registry-changes-extension.md](../extensions/registry-changes-extension.md)) | [rri-extension.md](rri-extension.md#message-types) and its mapping appendix. Those about several objects (`expireWarning`, `expire`, `contactDelete`) extend the Bulk Base Message Object of `messages` ([messages-extension.md](../extensions/messages-extension.md)). |
+| the 14 others | one message type each, of the `rri` extension (`domainExpiryWarningMessage`, `domainExpiryMessage`, `domainStatusMessage`, `contactVerificationMessage`), of `release` (`domainReleaseMessage`, [release-extension.md](../extensions/release-extension.md)), of `authinfo` (`authInfoExpiryMessage`, `authInfoIssueMessage`, `authInfoWithdrawalMessage`, [authinfo-extension.md](../extensions/authinfo-extension.md)), of `domain-lock` (`domainLockMessage`, `domainUnlockMessage`, [domain-lock-extension.md](../extensions/domain-lock-extension.md)) or of `registry-changes` (`domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, `contactDeletionMessage`, [registry-changes-extension.md](../extensions/registry-changes-extension.md)) | [rri-extension.md](rri-extension.md#message-types) and its mapping appendix. Those about several objects (`expireWarning`, `expire`, `contactDelete`) extend the Bulk Base Message Object of `messages` ([messages-extension.md](../extensions/messages-extension.md)). |
 
 Anything the proxy cannot translate (a `msgType` it has no type for, a message that lacks what its type needs, a message of the
 extension under a preset without it) is a `serviceNoticeMessage`, so a client can always read and acknowledge it. The
@@ -289,7 +289,7 @@ Options (Q3):
 Whichever option is chosen, the result is immediate. That matches the existing "completed at once" path of
 `TransferHandlers.create` (200 with no `Location`). `transferRead`, `transferDelete`, `transferApprove` and
 `transferReject` answer 501, because RRI has no query, cancel, approve or reject, and the losing registrar cannot
-object. A push transfer (`transferDir: push`) → 501: TRANSIT is the `releaseProcess` of the `rri` extension, not a push transfer (Q8).
+object. A push transfer (`transferDir: push`) → 501: TRANSIT is the `releaseProcess` of the `release` extension, not a push transfer (Q8).
 
 ### 4.4 Several holders
 

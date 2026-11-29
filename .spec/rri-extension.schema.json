@@ -16,12 +16,13 @@
     "#/$defs/contact.update": "#/$defs/ext.rri.contact.update",
     "#/$defs/organisation.read": "#/$defs/ext.rri.organisation.read",
     "#/$defs/processes.read": "#/$defs/ext.rri.processes.read",
-    "#/$defs/domainTransferProcess.create": "#/$defs/ext.rri.domainTransferProcess.create"
+    "#/$defs/domainTransferProcess.create": "#/$defs/ext.rri.domainTransferProcess.create",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json#/$defs/ext.release.releaseProcess.create": "#/$defs/ext.rri.releaseProcess.create",
+    "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json#/$defs/ext.release.releaseProcess.read": "#/$defs/ext.rri.releaseProcess.read"
   },
   "rpp:messages": {
     "domainExpiryWarningMessage": "#/$defs/ext.rri.domainExpiryWarningMessage.read",
     "domainExpiryMessage": "#/$defs/ext.rri.domainExpiryMessage.read",
-    "domainReleaseMessage": "#/$defs/ext.rri.domainReleaseMessage.read",
     "domainStatusMessage": "#/$defs/ext.rri.domainStatusMessage.read",
     "contactVerificationMessage": "#/$defs/ext.rri.contactVerificationMessage.read"
   },
@@ -165,11 +166,6 @@
           "type": "array",
           "items": { "$ref": "#/$defs/ext.rri.verificationProcess.reference" },
           "readOnly": true
-        },
-        "releaseProcess": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/ext.rri.releaseProcess.reference" },
-          "readOnly": true
         }
       }
     },
@@ -205,27 +201,14 @@
     "ext.rri.releaseProcess.create": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "releaseProcess" },
         "keepNameservers": { "type": "boolean", "writeOnly": true }
-      },
-      "required": ["@type"]
+      }
     },
     "ext.rri.releaseProcess.read": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "releaseProcess", "readOnly": true },
-        "processId": { "type": "string", "readOnly": true },
         "keepNameservers": { "type": "boolean", "readOnly": true }
-      },
-      "required": ["@type"]
-    },
-    "ext.rri.releaseProcess.reference": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "releaseProcess" },
-        "processId": { "type": "string", "readOnly": true }
-      },
-      "required": ["@type", "processId"]
+      }
     },
     "ext.rri.domainTransferProcess.create": {
       "type": "object",
@@ -264,16 +247,6 @@
         "objects": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "#/$defs/ext.messages.datedObjectReference.read" }, { "properties": { "objectType": { "const": "domainName" } } }] }, "readOnly": true }
       },
       "required": ["@type", "objects"]
-    },
-    "ext.rri.domainReleaseMessage.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "domainReleaseMessage", "readOnly": true },
-        "objectType": { "type": "string", "const": "domainName", "readOnly": true },
-        "objectId": { "type": "string", "readOnly": true },
-        "notices": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ext.messages.registryNotice.read" }, "readOnly": true }
-      },
-      "required": ["@type", "objectType", "objectId", "notices"]
     },
     "ext.rri.domainStatusMessage.read": {
       "type": "object",

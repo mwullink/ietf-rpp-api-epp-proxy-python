@@ -24,6 +24,7 @@ DATA = {
 SEMVER = r"\d+\.\d+\.\d+"
 
 RRI = "de.denic.rpp.rri"
+RELEASE = "io.github.pawel-kow.rpp.release"
 
 GR = {"@type": "requestContact", "id": "DENIC-1000022-GR"}
 
@@ -45,21 +46,21 @@ def test_without_an_extension_the_base_schema_applies():
 
 def test_the_rri_extension_requires_the_domain_data_on_a_transfer():
     with pytest.raises(ValidationError, match="registrant"):
-        validate_schema("domainTransferProcess.create", TRANSFER, extensions=(RRI,))
+        validate_schema("domainTransferProcess.create", TRANSFER, extensions=(RRI, RELEASE))
 
 
 def test_the_rri_extension_takes_the_domain_data_on_a_transfer():
-    validate_schema("domainTransferProcess.create", {**TRANSFER, **DATA}, extensions=(RRI,))
+    validate_schema("domainTransferProcess.create", {**TRANSFER, **DATA}, extensions=(RRI, RELEASE))
 
 
 def test_the_rri_extension_checks_its_members_with_the_base_definitions():
     with pytest.raises(ValidationError):
         validate_schema("domainTransferProcess.create",
-                        {**TRANSFER, **DATA, "registrant": {"@type": "contact"}}, extensions=(RRI,))
+                        {**TRANSFER, **DATA, "registrant": {"@type": "contact"}}, extensions=(RRI, RELEASE))
 
 
 def test_an_extension_leaves_the_objects_it_does_not_extend_alone():
-    validate_schema("domainName.create", {"@type": "domainName", "name": "example.de"}, extensions=(RRI,))
+    validate_schema("domainName.create", {"@type": "domainName", "name": "example.de"}, extensions=(RRI, RELEASE))
 
 
 def test_an_unknown_extension_is_a_key_error():
@@ -74,7 +75,7 @@ def test_an_app_whose_profile_offers_an_unknown_extension_does_not_start():
 
 def test_the_rri_extension_takes_the_request_contacts_on_a_transfer():
     validate_schema("domainTransferProcess.create", {**TRANSFER, **DATA, "generalRequest": GR, "abuse": GR},
-                    extensions=(RRI,))
+                    extensions=(RRI, RELEASE))
 
 
 @pytest.mark.parametrize("schema, domain", [
@@ -82,13 +83,13 @@ def test_the_rri_extension_takes_the_request_contacts_on_a_transfer():
     ("domainName.update", {"@type": "domainName"}),
 ])
 def test_the_rri_extension_adds_the_request_contacts_to_a_domain(schema, domain):
-    validate_schema(schema, {**domain, "generalRequest": GR, "abuse": GR}, extensions=(RRI,))
+    validate_schema(schema, {**domain, "generalRequest": GR, "abuse": GR}, extensions=(RRI, RELEASE))
 
 
 def test_a_request_contact_of_a_domain_is_no_contact():
     with pytest.raises(ValidationError):
         validate_schema("domainName.create", {"@type": "domainName", "abuse": {"@type": "contact", "id": "C"}},
-                        extensions=(RRI,))
+                        extensions=(RRI, RELEASE))
 
 
 def test_the_request_contact_is_an_object_of_its_own():

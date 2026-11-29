@@ -19,10 +19,10 @@ READ = {"@type": "domainName", "name": "foo.example", "status": [{"@type": "doma
         "provMetadata": {"@type": "provMetadata", "spClientId": "clientA", "crClientId": "clientA", "crDate": "2025-01-01T00:00:00Z"}}
 
 # the rri extension refers to the Component Objects of the messages extension, so a preset that has it has that one too
-RRI_EXTENSIONS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages")
+RRI_EXTENSIONS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.release")
 
-PRESET_EXTENSIONS = (*RRI_EXTENSIONS, "io.github.pawel-kow.rpp.domain-lock", "io.github.pawel-kow.rpp.registry-changes",
-                    "io.github.pawel-kow.rpp.authinfo")
+PRESET_EXTENSIONS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.domain-lock",
+                     "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release")
 
 
 def scope_of(*profiles, extensions=(), held=()):

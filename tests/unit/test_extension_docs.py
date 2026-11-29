@@ -17,10 +17,11 @@ pytestmark = pytest.mark.lazy_schemas
 
 ROOT = Path(__file__).parents[2]
 
-NAMES = ("messages", "domain-lock", "registry-changes", "authinfo", "rri")
+NAMES = ("messages", "domain-lock", "registry-changes", "authinfo", "release", "rri")
 
 # the folder of the document under docs/
 FOLDERS = {"messages": "extensions", "domain-lock": "extensions", "registry-changes": "extensions", "authinfo": "extensions",
+           "release": "extensions",
            "rri": "rri"}
 
 EXAMPLE = re.compile(r"<!-- example (valid|invalid) ([\w.]+) -->\n```json\n(.*?)```", re.DOTALL)
@@ -58,8 +59,11 @@ def test_an_example_validates_as_it_says(name, kind, definition, example):
     if kind == "valid":
         validate_schema(definition, example, extensions=RRI_PROFILE.extensions)
     else:
-        with pytest.raises(ValidationError):
+        # a member the Effective Schema does not declare is `unevaluatedProperties` (json §4.9.1), which the validator raises as a ValueError
+        with pytest.raises((ValidationError, ValueError)) as refused:
             validate_schema(definition, example, extensions=RRI_PROFILE.extensions)
+        assert isinstance(refused.value, ValidationError) or (
+            type(refused.value) is ValueError and str(refused.value).startswith("Undeclared property: "))
 
 
 @pytest.mark.parametrize("name", NAMES)

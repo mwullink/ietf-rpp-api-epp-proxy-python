@@ -24,14 +24,22 @@ class MemberMapper(Protocol):
         after step 1 of the validation and before step 2."""
 
 
+def by_extension(results: list[dict]) -> dict:
+    """The default merge: what each mapper's `to_model` gave (`{extension id: typed value}`), joined in one dict, so that an owner
+    whose model keeps what extensions add per extension id passes no merge of its own."""
+    return {extension_id: value for result in results for extension_id, value in result.items()}
+
+
 class MemberMappers:
     """The mappers of the extensions that add members to one kind of object (the domain name, and with it the request of its
     transfer). Each extension adds its mapper when it registers, once (a second registration of the same id is no change, as
     for the schemas of the extensions), and the mappers of an object use those of the extensions of the request's preset
     only: a member of another extension is undeclared, which the schema already refused (400)."""
 
-    def __init__(self, merge: Callable[[list], object]):
-        """`merge(results)` joins what the mappers of a request made (`to_model` of each) into what the model of the object takes."""
+    def __init__(self, merge: Callable[[list], object] = by_extension):
+        """`merge(results)` joins what the mappers of a request made (`to_model` of each) into what the model of the object takes.
+        Without one a mapper's `to_model` gives `{extension id: typed value}` and the results are joined in one dict (`by_extension`);
+        an owner passes a merge only for a model of another shape (the domain: contact roles)."""
         self._merge = merge
         self._by_id: dict[str, MemberMapper] = {}
 
