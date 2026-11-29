@@ -69,3 +69,4 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
 
 - Approved. `RriMessageKind` keeps EXPIRE and EXPIRE_WARNING only (they move with #265). The recursive domain INFO is used only by the verification
   process (grep: authinfo and the domain INFO use `recursive=False`), so it stays in the verification RRI part; #278 may move it to a shared place.
+- [x] MTEST reachable (domain_availability test3-a_label passed)

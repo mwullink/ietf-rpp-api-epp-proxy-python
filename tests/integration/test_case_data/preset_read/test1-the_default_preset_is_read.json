@@ -124,6 +124,12 @@
               "id": "io.github.pawel-kow.rpp.release",
               "name": "RPP Release",
               "version": "0.1.0"
+            },
+            {
+              "@type": "extension",
+              "id": "io.github.pawel-kow.rpp.verification",
+              "name": "RPP Verification",
+              "version": "0.1.0"
             }
           ],
           "profiles": [],
