@@ -6,7 +6,7 @@ workgroup = "Network Working Group"
 submissiontype = "IETF"
 keyword = ["RPP", "provisioning", "registry", "extension", "RRI"]
 TocDepth = 4
-date = 2026-11-28
+date = 2026-11-29
 
 [seriesInfo]
 name = "Internet-Draft"
@@ -24,7 +24,7 @@ organization = "DENIC"
 
 .# Abstract
 
-This document defines a private extension of the RESTful Provisioning Protocol (RPP) for a server whose registry operates the DENIC Registry Robot Interface (RRI) version 5.0. The extension defines the Request Contact Data Object, adds the General Request and Abuse contacts to the Domain Name Data Object, adds the General Request and Abuse URI Templates of a registrar to the Organisation Data Object, adds verification information to the Contact Data Object, adds the data of the domain to the Create operation of the Domain Transfer Process Object, defines a Process Object with which a client reads the verification of the holders that the registry requires for a domain name, and adds to the Release Process Object of the release extension the choice whether the name servers of the domain name are kept. It also defines message types for the notifications of the registry about the status and the expiry of domain names, and the verification of contacts, which use the Component Objects of the message components extension.
+This document defines a private extension of the RESTful Provisioning Protocol (RPP) for a server whose registry operates the DENIC Registry Robot Interface (RRI) version 5.0. The extension defines the Request Contact Data Object, adds the General Request and Abuse contacts to the Domain Name Data Object, adds the General Request and Abuse URI Templates of a registrar to the Organisation Data Object, adds the data of the domain to the Create operation of the Domain Transfer Process Object, and adds to the Release Process Object of the release extension the choice whether the name servers of the domain name are kept. It also defines message types for the notifications of the registry about the expiry of domain names, which use the Component Objects of the message components extension.
 
 {mainmatter}
 
@@ -49,15 +49,15 @@ Authorisation information
 : The registry holds two kinds of authorisation information for a domain name, each at most once. The sponsoring client sets the first, with an expiry date that the client chooses within a limit of the registry. Any client can ask the registry to generate the second, which the registry sends to the holders of the domain name by post and does not disclose to any client. The Authorisation Information Object [@!I-D.ietf-rpp-data-objects, section 9.12] has no expiry date, and the base specifications define no operation that asks the server to issue authorisation information. The Process Objects for both, and the message types of the notifications about authorisation information, are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO].
 
 Verification information
-: The registry requires its clients to verify the name, the postal address, and the email address of the holders of domain names, as the Directive (EU) 2022/2555 (NIS2) [@NIS2] requires of the registry. A client states each verification of a contact, with its result, its evidence, and its method, and the registry holds up to five such records per contact. After a risk assessment of a domain name, the registry sets deadlines by which verification information for its holders must be provided, after which it places the domain name on hold and then deletes it. The base specifications define no data element for the verification of a contact and no object for the deadlines.
+: The registry requires its clients to verify the name, the postal address, and the email address of the holders of domain names, as the Directive (EU) 2022/2555 (NIS2) [@NIS2] requires of the registry, and holds up to five verifications per contact. After a risk assessment of a domain name, the registry sets deadlines by which verification information for its holders must be provided, after which it places the domain name on hold and then deletes it. The verifications of a contact, the verification of the holders of a domain name with its deadlines, and the message types of the notifications about them are defined in the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION], which leaves the values of a verification and their number to the policy of the server. The DENIC RRI profile constrains them to those of the registry.
 
 Release
 : The sponsoring client can return a domain name to the registry, which then administers it in place of a sponsoring client until another client takes it over, and chooses whether the name servers of the domain name are kept. The release and the message type of its notification are defined in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], which keeps the name servers. The base specifications and that extension define no data element for the choice.
 
 Registry notifications
-: The registry queues notifications of fifteen kinds for a client, for example a warning that domain names expire, a change of a domain name by the registry, or a request to verify a contact. The base specifications define message types for a few of them only [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data. Some notifications name several objects, while the Base Message Object refers to one object. The notifications of a lock of a domain name and of its removal are message types of the extension `io.github.pawel-kow.rpp.domain-lock` [@RPP-DOMAIN-LOCK], those of a change or a deletion of a domain name or a contact by the registry are message types of the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES], those of the expiry, the issue, and the withdrawal of authorisation information are message types of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], and that of the release of a domain name by the registry is a message type of the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE]. This extension defines message types for the other notifications. All of them use the Component Objects of the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES].
+: The registry queues notifications of fifteen kinds for a client, for example a warning that domain names expire, a change of a domain name by the registry, or a request to verify a contact. The base specifications define message types for a few of them only [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data. Some notifications name several objects, while the Base Message Object refers to one object. The notifications of a lock of a domain name and of its removal are message types of the extension `io.github.pawel-kow.rpp.domain-lock` [@RPP-DOMAIN-LOCK], those of a change or a deletion of a domain name or a contact by the registry are message types of the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES], those of the expiry, the issue, and the withdrawal of authorisation information are message types of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], that of the release of a domain name by the registry is a message type of the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], and those of the status of a domain name after a risk assessment and of a request to verify a contact are message types of the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION]. This extension defines message types for the other notifications. All of them use the Component Objects of the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES].
 
-The registry also limits what a client provisions with the data elements of the base specifications: it holds no host objects, a domain name has at least one holder, and the contacts of a domain name are its holders and its request contacts. These limits only constrain, so they are not part of the extension. They are specified as the DENIC RRI profile (`de.denic.rpp.profile.rri`, [rri-profile](rri-profile.md)). The preset `de.denic.rpp.preset.rri` ([rri-preset](rri-preset.md)) contains the extension, the message components extension, the extensions of the messages of the registry, the authorisation information extension, and the release extension, without the profile, and the preset `de.denic.rpp.preset.rri-strict` ([rri-strict-preset](rri-strict-preset.md)) applies the profile as well.
+The registry also limits what a client provisions with the data elements of the base specifications: it holds no host objects, a domain name has at least one holder, the contacts of a domain name are its holders and its request contacts, and a verification of a contact takes the values of the registry, with up to five per contact. These limits only constrain, so they are not part of the extension. They are specified as the DENIC RRI profile (`de.denic.rpp.profile.rri`, [rri-profile](rri-profile.md)). The preset `de.denic.rpp.preset.rri` ([rri-preset](rri-preset.md)) contains the extension, the message components extension, the extensions of the messages of the registry, the authorisation information extension, the release extension, and the verification extension, without the profile, and the preset `de.denic.rpp.preset.rri-strict` ([rri-strict-preset](rri-strict-preset.md)) applies the profile as well.
 
 ## Conventions and Terminology {#terminology}
 
@@ -89,11 +89,11 @@ The General Request and Abuse contacts are defined as data elements of their own
 
 The General Request and Abuse URI Templates of a registrar are defined as data elements of the Organisation Data Object whose Data Type is a new Component Object, the Request Template Object (#request-template), and not as relations to Request Contact Data Objects. The registry discloses no Handle ID and no sponsoring client for them, and a client cannot provision them, so they are not resources. The data elements have Identifiers of their own, and not those of the General Request and Abuse contacts of a domain name, because their Data Type differs.
 
-The verification information of a contact is a data element of the Contact Data Object, the Verifications (`verifications`), whose Data Type is a new Component Object, the Verification Information Object (#verification-information). It describes the contact, not a domain name, and a client provides it with the contact in the Create and Update operations, where the registry takes it. The verification that the registry requires for a domain name is a new Process Object of the Domain Name Data Object, the Verification Process Object (#verification-process), and not a data element of the domain name: the server starts and ends it after a risk assessment, it has deadlines, and a client completes it through the Contact Data Objects of the holders and not with an operation on the domain name. A client can therefore only read it.
+The verification information of a contact and the verification of the holders of a domain name that the registry requires are defined in the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION], so that a server of another registry can offer them without this extension. The values that the registry accepts and the number of verifications that it holds per contact only constrain that extension, so they are part of the DENIC RRI profile and not of this extension.
 
 The release of a domain name is defined in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], as a Process Object of the Domain Name Data Object, so that a server of another registry can offer it without this extension. The choice whether the name servers are kept is a data element that this extension adds to the Release Process Object (#release-process), as [@!I-D.wullink-rpp-extension-guidelines, section 5.1] describes for a change of an existing object, the way an extension adds a data element to the Data Object of another extension. A release without the choice keeps the name servers.
 
-The notifications of the registry are defined as message types that extend the Base Message Object [@!I-D.ietf-rpp-data-objects, section 9.19.1], as [@!I-D.ietf-rpp-data-objects, section 5] recommends for extensions. Where a message type of the base specifications fits a notification, it is used: the notification of a completed transfer to the losing client is a Transfer Outcome Message Object. A message type for a notification that names several objects extends the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES], which holds a list of object references in place of the single Object Type and Object Identifier of the Base Message Object. The notifications that a registry without the RRI can send as well, the lock of a domain name and a change or deletion by the registry, are message types of the extensions `io.github.pawel-kow.rpp.domain-lock` and `io.github.pawel-kow.rpp.registry-changes`, so that a server of another registry can offer them without this extension. The Process Objects of authorisation information and the message types about it are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], and the release of a domain name and its message type in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], for the same reason. The Component Objects that the message types of these extensions and of this extension share are defined once, in the message components extension, so that each `@type` value has one definition.
+The notifications of the registry are defined as message types that extend the Base Message Object [@!I-D.ietf-rpp-data-objects, section 9.19.1], as [@!I-D.ietf-rpp-data-objects, section 5] recommends for extensions. Where a message type of the base specifications fits a notification, it is used: the notification of a completed transfer to the losing client is a Transfer Outcome Message Object. A message type for a notification that names several objects extends the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES], which holds a list of object references in place of the single Object Type and Object Identifier of the Base Message Object. The notifications that a registry without the RRI can send as well, the lock of a domain name and a change or deletion by the registry, are message types of the extensions `io.github.pawel-kow.rpp.domain-lock` and `io.github.pawel-kow.rpp.registry-changes`, so that a server of another registry can offer them without this extension. The Process Objects of authorisation information and the message types about it are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], the release of a domain name and its message type in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], and the message types about the verification of contacts in the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION], for the same reason. The Component Objects that the message types of these extensions and of this extension share are defined once, in the message components extension, so that each `@type` value has one definition.
 
 The extension is a dependent extension of the message components extension, which states how its message types become part of the Message Data Object, and names them in the member `rpp:messages` of its schema document (#message-type-mapping), because the base specifications define no extension point for message types [@!RPP-MESSAGES].
 
@@ -108,8 +108,8 @@ This section identifies the extension.
 | Version              | 0.4.0                                                                                         |
 | RPP version          | [@!I-D.ietf-rpp-core], [@!I-D.ietf-rpp-data-objects], [@!I-D.ietf-rpp-json]                   |
 | Schema `$id`         | <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json> |
-| Changed base objects | `domainName`, `contact`, `organisation`, `processes`, `domainTransferProcess`, `message`, `releaseProcess` of `io.github.pawel-kow.rpp.release` |
-| New objects          | `requestContact`, `requestContactAvailability`, `requestTemplate`, `verificationInformation`, `holderVerification`, `verificationProcess`, and the message types of (#message-types) |
+| Changed base objects | `domainName`, `organisation`, `domainTransferProcess`, `message`, `releaseProcess` of `io.github.pawel-kow.rpp.release` |
+| New objects          | `requestContact`, `requestContactAvailability`, `requestTemplate`, and the message types of (#message-types) |
 Table: Extension Overview
 
 A server that offers a preset with this extension MUST offer the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES] in the same preset, in version 0.1.0 or a later version with the same major version. The message types of (#message-types) refer to its Component Objects.
@@ -181,36 +181,6 @@ None.
 
 ### Processes {#domain-name-processes}
 
-The Domain Name Data Object supports, in addition to the Process Objects of [@!I-D.ietf-rpp-data-objects, section 11.4], the Process Objects of (#new-process-objects).
-
-## Contact Data Object {#contact}
-
-* Identifier: contact
-
-### Data Elements {#contact-data-elements}
-
-The following data element is added to the Contact Data Object.
-
-* Verifications
-  * Identifier: verifications
-  * Cardinality: 0-5
-  * Mutability: read-write
-  * Data Type: Verification Information Object
-  * Description: The verifications of the contact information that the sponsoring client performed, each with the claims verified, its result, and how it was performed.
-  * Constraints:
-    * Two entries MUST NOT be equal.
-    * The combination of the Claims, the Evidence, and the Method of each entry MUST be one that the policy of the server allows.
-
-The Create, Read, and Update operations [@!I-D.ietf-rpp-data-objects, section 12.3] process the Verifications as any other read-write data element. The server MUST reject a Create or Update whose Verifications do not satisfy these constraints or the constraints of (#verification-information). The Read response contains every data element of each Verification Information Object, so that a full update that repeats the Verifications of a Read is valid. A server MUST NOT return the Verifications in a response to a client other than the sponsoring client of the contact.
-
-A full update [@!I-D.ietf-rpp-core, section 16.8] replaces the Verifications of the contact with those of the request, and a full update without Verifications removes them, when the preset of the request contains the extension. A preset that does not contain the extension does not declare the Verifications, so that a client cannot send them. A server MUST NOT change the Verifications of a contact on a full update whose preset does not contain the extension.
-
-A Read can contain a value that this document does not list (#verification-information), which a Create or Update does not accept. A client that changes a contact with such an entry and keeps the entry uses a partial update [@!I-D.ietf-rpp-core, section 16.8] that does not change the Verifications, which leaves them as they are.
-
-A change of the Verifications of a holder can change the status of the domain names that it holds, see (#verification-process). The server informs the sponsoring client of the result with a Domain Status Message Object (#domain-status-message).
-
-### Operations {#contact-operations}
-
 None.
 
 ## Organisation Data Object {#organisation}
@@ -241,24 +211,6 @@ The registry maintains these data elements outside the protocol. They appear in 
 ### Operations {#organisation-operations}
 
 None.
-
-## Processes Object {#processes}
-
-* Identifier: processes
-
-### Data Elements {#processes-data-elements}
-
-The following data element is added to the Processes Object [@!I-D.ietf-rpp-data-objects, section 9.16], as it requires for the Process Objects that an extension defines.
-
-* Verification Processes
-  * Identifier: verificationProcess
-  * Cardinality: 0+
-  * Mutability: read-only
-  * Data Type: Aggregation[Verification Process Object]
-  * Direct Access: true
-  * Description: The verification processes of the owning domain name.
-  * Constraints: (None)
-This data element appears only in the Processes Object of a Domain Name Data Object.
 
 ## Message Data Object {#message}
 
@@ -426,105 +378,14 @@ The Request Contact Data Object supports no Process Objects.
     * Description: The date and time of the most recent modification of the URI Template.
     * Constraints: (None)
 
-## Verification Information Object {#verification-information}
-
-* Name: Verification Information Object
-* Identifier: verificationInformation
-* Description: A record of a verification of the contact information of a contact, as the registry requires it of the sponsoring client: which claims were verified, with which result, when, and by which evidence and method.
-* Data Elements:
-  * Claims
-    * Identifier: claims
-    * Cardinality: 1-3
-    * Mutability: read-write
-    * Data Type: String
-    * Description: The claims of the contact information that were verified: `name` (the name of the contact), `address` (its postal address), or `email` (its email address).
-    * Constraints:
-      * Each value MUST be `name`, `address`, or `email`. Values are case-sensitive.
-      * The values MUST be distinct.
-  * Result
-    * Identifier: result
-    * Cardinality: 1
-    * Mutability: read-write
-    * Data Type: String
-    * Description: The result of the verification.
-    * Constraints:
-      * The value MUST be `success` or `failed`.
-  * Reference
-    * Identifier: reference
-    * Cardinality: 0-1
-    * Mutability: read-write
-    * Data Type: String
-    * Description: An identifier of the verification in the records of the sponsoring client, for example the identifier of an audit record or a ticket.
-    * Constraints:
-      * The value MUST contain at least one character.
-  * Date
-    * Identifier: date
-    * Cardinality: 0-1
-    * Mutability: read-write
-    * Data Type: Timestamp
-    * Description: The date and time of the verification.
-    * Constraints: (None)
-  * Evidence
-    * Identifier: evidence
-    * Cardinality: 0-1
-    * Mutability: read-write
-    * Data Type: String
-    * Description: The kind of evidence on which the verification is based.
-    * Constraints:
-      * The value MUST be one of `idcard`, `passport`, `population_register`, `residence_permit`, `proof_of_arrival`, `drivers_licence`, `company_register`, `company_statement`, `bank_account`, `online_payment_account`, `utility_account`, `bank_statement`, `tax_statement`, `written_attestation`, `digital_attestation`, `postal_ver_transaction_log`, `email_ver_transaction_log`, or `address_database`.
-  * Method
-    * Identifier: method
-    * Cardinality: 0-1
-    * Mutability: read-write
-    * Data Type: String
-    * Description: The method of the verification: `auth` (an electronic identification), `electronic_document` (an electronic document), `physical_document` (a physical document), `vdig` (a verification at a post office), `bvr` (a verification by photograph), `pvr` (a verification by video), `data` (a record of a transaction), or `reachability` (a test of reachability).
-    * Constraints:
-      * The value MUST be one of `auth`, `electronic_document`, `physical_document`, `vdig`, `bvr`, `pvr`, `data`, or `reachability`.
-  * Trust Framework
-    * Identifier: trustFramework
-    * Cardinality: 0-1
-    * Mutability: read-write
-    * Data Type: String
-    * Description: The trust framework whose rules the verification follows.
-    * Constraints:
-      * The value MUST be `de_denic`.
-
-In the input of the Create and Update operations of a Contact Data Object, every data element of the Verification Information Object is REQUIRED. The output of an operation contains only the Claims and the Result where (#verification-process-read) says so.
-
-A client MUST accept, in a response, a value of the Claims, the Evidence, the Method, or the Trust Framework that this document does not list, as the registry may add values. A server returns such a value as the registry states it.
-
-## Holder Verification Object {#holder-verification}
-
-* Name: Holder Verification Object
-* Identifier: holderVerification
-* Description: The verification information of one holder of a domain name, as a Verification Process Object (#verification-process) shows it.
-* Data Elements:
-  * Holder
-    * Identifier: holder
-    * Cardinality: 0-1
-    * Mutability: read-only
-    * Data Type: Aggregation[Contact Data Object]
-    * Description: The holder.
-    * Constraints:
-      * The value MUST be present in a response to the sponsoring client and MUST NOT be present in a response to another client.
-  * Verifications
-    * Identifier: verifications
-    * Cardinality: 0-5
-    * Mutability: read-only
-    * Data Type: Verification Information Object
-    * Description: The Verifications (`verifications`) of the holder (#contact-data-elements).
-    * Constraints: (None)
-
 ## Message Types {#message-types}
 
-This section defines the message types of the extension. A server uses each of them as the Data (`data`) of a Message Data Object [@!I-D.ietf-rpp-data-objects, section 15]. In a message type that extends the Base Message Object, the Object Type (`objectType`) and the Object Identifier (`objectId`) are required.
+This section defines the message types of the extension. A server uses each of them as the Data (`data`) of a Message Data Object [@!I-D.ietf-rpp-data-objects, section 15].
 
 | Identifier | Extends | Objects |
 | ---------- | ------- | ------- |
 | `domainExpiryWarningMessage` | `bulkBaseMessage` | several domain names |
 | `domainExpiryMessage` | `bulkBaseMessage` | several domain names |
-| `domainStatusMessage` | `baseMessage` | a domain name |
-| `contactVerificationMessage` | `baseMessage` | a contact |
 Table: Message Types of the Extension
 
 `bulkBaseMessage` is the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES].
@@ -560,100 +421,6 @@ Table: Message Types of the Extension
     * Description: The domain names that expired, each with the date and time of its expiry.
     * Constraints:
       * The Object Type of each entry MUST be `domainName`.
-
-### Domain Status Message Object {#domain-status-message}
-
-* Name: Domain Status Message Object
-* Identifier: domainStatusMessage
-* Extends: Base Message Object
-* Description: Notification for the sponsoring client of the status of a domain name that the server decided after a request of the client, for example after a risk assessment, and of the deadlines to provide verification information.
-* Data Elements:
-  * Status
-    * Identifier: status
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: Domain Name Status Object
-    * Description: The status of the domain name.
-    * Constraints: (None)
-  * Holders
-    * Identifier: holders
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: Object Reference Object [@!RPP-MESSAGES]
-    * Description: The holders of the domain name that the notification concerns.
-    * Constraints:
-      * The Object Type of each entry MUST be `contact`.
-  * Hold Deadline
-    * Identifier: holdDeadline
-    * Cardinality: 0-1
-    * Mutability: read-only
-    * Data Type: Timestamp
-    * Description: The date and time by which verification information must be provided, after which the server places the domain name on hold.
-    * Constraints: (None)
-  * Deletion Deadline
-    * Identifier: deletionDeadline
-    * Cardinality: 0-1
-    * Mutability: read-only
-    * Data Type: Timestamp
-    * Description: The date and time by which verification information must be provided, after which the server deletes the domain name.
-    * Constraints: (None)
-  * Notices
-    * Identifier: notices
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Registry Notice Object [@!RPP-MESSAGES]
-    * Description: The notices of the registry about the event that the message reports.
-    * Constraints: (None)
-
-The Object Type (`objectType`) is `domainName`, and the Object Identifier (`objectId`) is the name of the domain name.
-
-### Contact Verification Message Object {#contact-verification-message}
-
-* Name: Contact Verification Message Object
-* Identifier: contactVerificationMessage
-* Extends: Base Message Object
-* Description: Notification for the sponsoring client that verification information must be provided for a contact, to avoid that the domain names that refer to it are placed on hold or deleted.
-* Data Elements:
-  * Claims
-    * Identifier: claims
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: String
-    * Description: The claims of the contact to verify, for example `name`, `address`, or `email`.
-    * Constraints: (None)
-  * Referenced Domain Names
-    * Identifier: referencedDomains
-    * Cardinality: 1
-    * Mutability: read-only
-    * Data Type: Integer
-    * Description: The number of domain names that refer to the contact.
-    * Constraints:
-      * The value MUST NOT be negative.
-  * Earliest Hold
-    * Identifier: earliestHold
-    * Cardinality: 0-1
-    * Mutability: read-only
-    * Data Type: Dated Object Reference Object [@!RPP-MESSAGES]
-    * Description: The domain name that refers to the contact and that the server places on hold first, with the deadline for it.
-    * Constraints:
-      * The Object Type MUST be `domainName`.
-  * Earliest Deletion
-    * Identifier: earliestDeletion
-    * Cardinality: 1
-    * Mutability: read-only
-    * Data Type: Dated Object Reference Object [@!RPP-MESSAGES]
-    * Description: The domain name that refers to the contact and that the server deletes first, with the deadline for it.
-    * Constraints:
-      * The Object Type MUST be `domainName`.
-  * Notices
-    * Identifier: notices
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: Registry Notice Object [@!RPP-MESSAGES]
-    * Description: The notices of the registry about the event that the message reports.
-    * Constraints: (None)
-
-The Object Type (`objectType`) is `contact`, and the Object Identifier (`objectId`) is the Handle ID of the contact.
 
 # Updated Process Objects {#updated-process-objects}
 
@@ -766,73 +533,11 @@ The server MUST reject a Create for a domain name whose status its policy does n
 
 # New Process Objects {#new-process-objects}
 
-This section defines the Process Object that the extension introduces. Its Owner Data Object is the Domain Name Data Object.
-
-## Verification Process Object {#verification-process}
-
-* Name: Verification Process Object
-* Identifier: verificationProcess
-* Unique Identifier: processId
-* Extends: Base Process Object
-* Description: Represents the verification of the holders of a domain name that the server requires after a risk assessment of the domain name, with the deadlines by which verification information must be provided. The server starts and ends the process. A client provides the verification information in the Verifications (`verifications`) of the Contact Data Objects of the holders (#contact).
-
-### Data Elements {#verification-process-data-elements}
-
-* Hold Deadline
-  * Identifier: holdDeadline
-  * Cardinality: 0-1
-  * Mutability: read-only
-  * Data Type: Timestamp
-  * Description: The date and time by which verification information must be provided, after which the server places the domain name on hold.
-  * Constraints: (None)
-* Deletion Deadline
-  * Identifier: deletionDeadline
-  * Cardinality: 0-1
-  * Mutability: read-only
-  * Data Type: Timestamp
-  * Description: The date and time by which verification information must be provided, after which the server deletes the domain name.
-  * Constraints: (None)
-* Holders
-  * Identifier: holders
-  * Cardinality: 1+
-  * Mutability: read-only
-  * Data Type: Holder Verification Object
-  * Description: The verification information of the holders of the domain name.
-  * Constraints:
-    * The entries MUST be in the order of the holders of the domain name: the Registrant (`registrant`) first, then the entries of the Contacts (`contacts`) labelled `registrant`, in their order.
-
-A Verification Process Object has at least one of the Hold Deadline and the Deletion Deadline. The deadlines have the meaning of the Hold Deadline (`holdDeadline`) and the Deletion Deadline (`deletionDeadline`) of the Domain Status Message Object (#domain-status-message). A domain name has at most one Verification Process Object. The server ends it when it no longer requires verification information for the domain name.
-
-The server informs the sponsoring client with a message whose Data is a Domain Status Message Object (#domain-status-message) when it decides the status of the domain name after a risk assessment and when it sets the deadlines, and with a Contact Verification Message Object (#contact-verification-message) for each holder for which it requires verification information, with the claims to verify.
-
-### Operations {#verification-process-operations}
-
-#### Read {#verification-process-read}
-
-* Identifier: read
-
-The Read operation returns the deadlines and the verification information of the holders of a domain name.
-
-* Input:
-  * Reference: This Object
-* Output:
-  * Object: Verification Process Object
-* Authorisation:
-  * Sponsoring client:
-    * Full object
-  * Other client:
-    * Without Object Authorisation:
-      * Operation denied
-    * With Object Authorisation:
-      * The object without the Holder (`holder`) of each entry, and with only the Claims (`claims`) and the Result (`result`) of each Verification Information Object
-
-The server MUST respond to a Read for a domain name for which it requires no verification information as for a Process Object that does not exist. The server MUST NOT return to a client other than the sponsoring client the Holder of an entry, or a data element of a Verification Information Object other than the Claims and the Result.
-
-The Create, Update, and Delete operations are not supported.
+None.
 
 # Endpoints {#endpoints}
 
-This section lists the endpoints that result from the new Data Object and the new Process Object, derived by the rules of [@!I-D.ietf-rpp-core, section 16.1]. The `plural()` function applied to the Identifiers `requestContact` and `verificationProcess` gives the path segments `requestContacts` and `verificationProcesses`. This section is non-normative.
+This section lists the endpoints that result from the new Data Object, derived by the rules of [@!I-D.ietf-rpp-core, section 16.1]. The `plural()` function applied to the Identifier `requestContact` gives the path segment `requestContacts`. This section is non-normative.
 
 | Operation                     | HTTP Method | URL path                             |
 | ----------------------------- | ----------- | ------------------------------------ |
@@ -843,14 +548,7 @@ This section lists the endpoints that result from the new Data Object and the ne
 | Request Contact: availability | HEAD or GET | /requestContacts/{id}/availability   |
 Table: Endpoints of the Request Contact Data Object
 
-| Operation                                      | HTTP Method | URL path                                                  |
-| ---------------------------------------------- | ----------- | --------------------------------------------------------- |
-| Verification: read                             | GET         | /domainNames/{id}/processes/verificationProcesses/latest  |
-Table: Endpoints of the Process Object
-
-A server that assigns no Process ID serves the Read of a Verification Process Object at `latest` only.
-
-The data elements that the extension adds to the Domain Name Data Object, the Contact Data Object, the Organisation Data Object, the Domain Transfer Process Object, and the Release Process Object do not have Direct Access and add no endpoints. The message types of the extension add no endpoints either: a client retrieves them at the messages endpoint [@!I-D.ietf-rpp-core, section 16.10] and selects them with the `type` query parameter (#message-operations).
+The data elements that the extension adds to the Domain Name Data Object, the Organisation Data Object, the Domain Transfer Process Object, and the Release Process Object do not have Direct Access and add no endpoints. The message types of the extension add no endpoints either: a client retrieves them at the messages endpoint [@!I-D.ietf-rpp-core, section 16.10] and selects them with the `type` query parameter (#message-operations).
 
 The endpoints behave as defined for the corresponding operations in [@!I-D.ietf-rpp-core, section 16]:
 
@@ -922,21 +620,10 @@ RPP-Cltrid: ABC-12346
 RPP-Code: 01000
 ```
 
-Example Verification read request of another client with Object Authorisation:
+Example request for the oldest message about the expiry of domain names:
 
 ```http
-GET /domainNames/foo.example/processes/verificationProcesses/latest HTTP/1.1
-Host: rpp.example
-Authorization: Bearer <token>
-Accept: application/rpp+json
-RPP-Cltrid: ABC-12350
-RPP-Authorization: authinfo value=QWJjMjM0NTY3OA==
-```
-
-Example request for the oldest message about the status of a domain name or the verification of a contact:
-
-```http
-GET /messages?type=domainStatusMessage&type=contactVerificationMessage HTTP/1.1
+GET /messages?type=domainExpiryWarningMessage&type=domainExpiryMessage HTTP/1.1
 Host: rpp.example
 Authorization: Bearer <token>
 Accept: application/rpp+json
@@ -959,11 +646,7 @@ The Extension Mapper maps the base definitions to the definitions of the extensi
     "#/$defs/domainName.create": "#/$defs/ext.rri.domainName.create",
     "#/$defs/domainName.read": "#/$defs/ext.rri.domainName.read",
     "#/$defs/domainName.update": "#/$defs/ext.rri.domainName.update",
-    "#/$defs/contact.create": "#/$defs/ext.rri.contact.create",
-    "#/$defs/contact.read": "#/$defs/ext.rri.contact.read",
-    "#/$defs/contact.update": "#/$defs/ext.rri.contact.update",
     "#/$defs/organisation.read": "#/$defs/ext.rri.organisation.read",
-    "#/$defs/processes.read": "#/$defs/ext.rri.processes.read",
     "#/$defs/domainTransferProcess.create": "#/$defs/ext.rri.domainTransferProcess.create",
     "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json#/$defs/ext.release.releaseProcess.create": "#/$defs/ext.rri.releaseProcess.create",
     "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/release-extension.schema.json#/$defs/ext.release.releaseProcess.read": "#/$defs/ext.rri.releaseProcess.read"
@@ -994,9 +677,7 @@ The schema document maps the Identifier of each message type of the extension to
 {
   "rpp:messages": {
     "domainExpiryWarningMessage": "#/$defs/ext.rri.domainExpiryWarningMessage.read",
-    "domainExpiryMessage": "#/$defs/ext.rri.domainExpiryMessage.read",
-    "domainStatusMessage": "#/$defs/ext.rri.domainStatusMessage.read",
-    "contactVerificationMessage": "#/$defs/ext.rri.contactVerificationMessage.read"
+    "domainExpiryMessage": "#/$defs/ext.rri.domainExpiryMessage.read"
   }
 }
 ```
@@ -1053,106 +734,6 @@ Update request schema:
   }
 }
 ```
-
-## Contact Data Object {#json-contact}
-
-Create request schema:
-
-<!-- definition ext.rri.contact.create -->
-```json
-{
-  "$defs": {
-    "ext.rri.contact.create": {
-      "type": "object",
-      "properties": {
-        "verifications": { "type": "array", "maxItems": 5, "uniqueItems": true, "items": { "$ref": "#/$defs/ext.rri.verificationInformation.create" } }
-      }
-    }
-  }
-}
-```
-
-Read response schema:
-
-<!-- definition ext.rri.contact.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.contact.read": {
-      "type": "object",
-      "properties": {
-        "verifications": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/ext.rri.verificationInformation.read" } }
-      }
-    }
-  }
-}
-```
-
-Update request schema:
-
-<!-- definition ext.rri.contact.update -->
-```json
-{
-  "$defs": {
-    "ext.rri.contact.update": {
-      "type": "object",
-      "properties": {
-        "verifications": { "type": "array", "maxItems": 5, "uniqueItems": true, "items": { "$ref": "#/$defs/ext.rri.verificationInformation.create" } }
-      }
-    }
-  }
-}
-```
-
-The Verification Information Object in a Create or Update request, with every data element required and the values of (#verification-information):
-
-<!-- definition ext.rri.verificationInformation.create -->
-```json
-{
-  "$defs": {
-    "ext.rri.verificationInformation.create": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "verificationInformation" },
-        "claims": { "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true, "items": { "type": "string", "enum": ["name", "address", "email"] } },
-        "result": { "type": "string", "enum": ["success", "failed"] },
-        "reference": { "type": "string", "minLength": 1 },
-        "date": { "type": "string", "format": "date-time" },
-        "evidence": { "type": "string", "enum": ["idcard", "passport", "population_register", "residence_permit", "proof_of_arrival", "drivers_licence", "company_register", "company_statement", "bank_account", "online_payment_account", "utility_account", "bank_statement", "tax_statement", "written_attestation", "digital_attestation", "postal_ver_transaction_log", "email_ver_transaction_log", "address_database"] },
-        "method": { "type": "string", "enum": ["auth", "electronic_document", "physical_document", "vdig", "bvr", "pvr", "data", "reachability"] },
-        "trustFramework": { "type": "string", "enum": ["de_denic"] }
-      },
-      "required": ["@type", "claims", "result", "reference", "date", "evidence", "method", "trustFramework"]
-    }
-  }
-}
-```
-
-The Verification Information Object in a response, in which only the Claims and the Result are required. The Claims, the Evidence, the Method, and the Trust Framework are not enumerated, so that a client accepts a value that the registry adds:
-
-<!-- definition ext.rri.verificationInformation.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.verificationInformation.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "verificationInformation", "readOnly": true },
-        "claims": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "result": { "type": "string", "enum": ["success", "failed"] },
-        "reference": { "type": "string" },
-        "date": { "type": "string", "format": "date-time" },
-        "evidence": { "type": "string" },
-        "method": { "type": "string" },
-        "trustFramework": { "type": "string" }
-      },
-      "required": ["@type", "claims", "result"]
-    }
-  }
-}
-```
-
-The rule that two entries of the Verifications are not equal is `uniqueItems`. Whether a combination of Claims, Evidence, and Method is allowed cannot be expressed in JSON Schema and is decided by the server.
 
 ## Organisation Data Object {#json-organisation}
 
@@ -1353,54 +934,6 @@ Domain Expiry Message Object:
 }
 ```
 
-Domain Status Message Object:
-
-<!-- definition ext.rri.domainStatusMessage.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.domainStatusMessage.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "domainStatusMessage", "readOnly": true },
-        "objectType": { "type": "string", "const": "domainName", "readOnly": true },
-        "objectId": { "type": "string", "readOnly": true },
-        "status": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/domainStatus.read" }, "readOnly": true },
-        "holders": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "#/$defs/ext.messages.objectReference.read" }, { "properties": { "objectType": { "const": "contact" } } }] }, "readOnly": true },
-        "holdDeadline": { "type": "string", "format": "date-time", "readOnly": true },
-        "deletionDeadline": { "type": "string", "format": "date-time", "readOnly": true },
-        "notices": { "type": "array", "items": { "$ref": "#/$defs/ext.messages.registryNotice.read" }, "readOnly": true }
-      },
-      "required": ["@type", "objectType", "objectId", "status", "holders"]
-    }
-  }
-}
-```
-
-Contact Verification Message Object:
-
-<!-- definition ext.rri.contactVerificationMessage.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.contactVerificationMessage.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "contactVerificationMessage", "readOnly": true },
-        "objectType": { "type": "string", "const": "contact", "readOnly": true },
-        "objectId": { "type": "string", "readOnly": true },
-        "claims": { "type": "array", "minItems": 1, "items": { "type": "string" }, "readOnly": true },
-        "referencedDomains": { "type": "integer", "minimum": 0, "readOnly": true },
-        "earliestHold": { "allOf": [{ "$ref": "#/$defs/ext.messages.datedObjectReference.read" }, { "properties": { "objectType": { "const": "domainName" } } }], "readOnly": true },
-        "earliestDeletion": { "allOf": [{ "$ref": "#/$defs/ext.messages.datedObjectReference.read" }, { "properties": { "objectType": { "const": "domainName" } } }], "readOnly": true },
-        "notices": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ext.messages.registryNotice.read" }, "readOnly": true }
-      },
-      "required": ["@type", "objectType", "objectId", "claims", "referencedDomains", "earliestDeletion", "notices"]
-    }
-  }
-}
-```
-
 ## Domain Transfer Process Object {#json-domain-transfer-process}
 
 ### Create
@@ -1432,91 +965,6 @@ Create request schema:
         "dns": { "$ref": "#/$defs/dnsData.create", "writeOnly": true }
       },
       "required": ["registrant", "dns"]
-    }
-  }
-}
-```
-
-## Processes Object {#json-processes}
-
-Read response schema:
-
-<!-- definition ext.rri.processes.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.processes.read": {
-      "type": "object",
-      "properties": {
-        "verificationProcess": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/ext.rri.verificationProcess.reference" },
-          "readOnly": true
-        }
-      }
-    }
-  }
-}
-```
-
-## Verification Process Object {#json-verification-process}
-
-### Read
-
-Read response schema:
-
-<!-- definition ext.rri.verificationProcess.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.verificationProcess.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "verificationProcess", "readOnly": true },
-        "processId": { "type": "string", "readOnly": true },
-        "holdDeadline": { "type": "string", "format": "date-time", "readOnly": true },
-        "deletionDeadline": { "type": "string", "format": "date-time", "readOnly": true },
-        "holders": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ext.rri.holderVerification.read" }, "readOnly": true }
-      },
-      "required": ["@type", "holders"],
-      "anyOf": [{ "required": ["holdDeadline"] }, { "required": ["deletionDeadline"] }]
-    }
-  }
-}
-```
-
-The Holder Verification Object:
-
-<!-- definition ext.rri.holderVerification.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.holderVerification.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "holderVerification", "readOnly": true },
-        "holder": { "$ref": "#/$defs/contact.reference", "readOnly": true },
-        "verifications": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/ext.rri.verificationInformation.read" }, "readOnly": true }
-      },
-      "required": ["@type"]
-    }
-  }
-}
-```
-
-### Reference
-
-<!-- definition ext.rri.verificationProcess.reference -->
-```json
-{
-  "$defs": {
-    "ext.rri.verificationProcess.reference": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "verificationProcess" },
-        "processId": { "type": "string", "readOnly": true }
-      },
-      "required": ["@type", "processId"]
     }
   }
 }
@@ -1634,121 +1082,6 @@ Example request contact partial update request:
 ]
 ```
 
-## Contact {#examples-contact}
-
-### Create
-
-Example contact create request with verification information:
-
-<!-- example valid contact.create -->
-```json
-{
-    "@type": "contact",
-    "id": "DENIC-1000022-HOLDER",
-    "contactInfo": {
-        "@type": "Card",
-        "version": "2.0",
-        "kind": "individual",
-        "name": { "full": "Erika Mustermann" },
-        "addresses": {
-            "addr": {
-                "components": [
-                    { "kind": "name", "value": "Example Street 1" },
-                    { "kind": "locality", "value": "Frankfurt am Main" },
-                    { "kind": "postcode", "value": "60311" }
-                ],
-                "countryCode": "DE"
-            }
-        },
-        "emails": { "email": { "address": "erika@example.com" } },
-        "phones": { "voice": { "number": "tel:+49.6912345678" } }
-    },
-    "verifications": [
-        {
-            "@type": "verificationInformation",
-            "claims": [ "name", "address" ],
-            "result": "success",
-            "reference": "ABC123/45GHT",
-            "date": "2026-11-11T15:36:21+01:00",
-            "evidence": "idcard",
-            "method": "auth",
-            "trustFramework": "de_denic"
-        }
-    ]
-}
-```
-
-### Read
-
-Example contact read response of the sponsoring client:
-
-<!-- example valid contact.read -->
-```json
-{
-    "@type": "contact",
-    "id": "DENIC-1000022-HOLDER",
-    "provMetadata": {
-        "@type": "provMetadata",
-        "spClientId": "DENIC-1000022",
-        "upDate": "2026-11-12T09:00:00Z"
-    },
-    "status": [ { "@type": "contactStatus", "label": "ok" } ],
-    "contactInfo": {
-        "@type": "Card",
-        "version": "2.0",
-        "kind": "individual",
-        "name": { "full": "Erika Mustermann" },
-        "addresses": {
-            "addr": {
-                "components": [
-                    { "kind": "name", "value": "Example Street 1" },
-                    { "kind": "locality", "value": "Frankfurt am Main" },
-                    { "kind": "postcode", "value": "60311" }
-                ],
-                "countryCode": "DE"
-            }
-        },
-        "emails": { "email": { "address": "erika@example.com" } },
-        "phones": { "voice": { "number": "tel:+49.6912345678" } }
-    },
-    "verifications": [
-        {
-            "@type": "verificationInformation",
-            "claims": [ "name", "address" ],
-            "result": "success",
-            "reference": "ABC123/45GHT",
-            "date": "2026-11-11T15:36:21+01:00",
-            "evidence": "idcard",
-            "method": "auth",
-            "trustFramework": "de_denic"
-        }
-    ]
-}
-```
-
-### Update
-
-Example contact partial update request that adds the result of a failed verification of the email address:
-
-```json
-[
-  {
-    "op": "add",
-    "path": "/verifications",
-    "value": {
-      "@type": "verificationInformation",
-      "claims": [ "email" ],
-      "result": "failed",
-      "reference": "ABC123/45GHU",
-      "date": "2026-11-12T10:00:00+01:00",
-      "evidence": "email_ver_transaction_log",
-      "method": "data",
-      "trustFramework": "de_denic"
-    }
-  }
-]
-```
-
 ## Domain Name {#examples-domain-name}
 
 ### Create
@@ -1828,54 +1161,6 @@ Example domain transfer request with the Input Data Elements of the extension:
             { "@type": "dnsRecord", "name": "@", "type": "ns", "rdata": { "nsdname": "ns2.example.com." } }
         ]
     }
-}
-```
-
-### Verification
-
-Example verification read response of the sponsoring client for a domain name on hold:
-
-<!-- example valid verificationProcess.read -->
-```json
-{
-    "@type": "verificationProcess",
-    "deletionDeadline": "2026-11-24T14:51:08Z",
-    "holders": [
-        {
-            "@type": "holderVerification",
-            "holder": { "@type": "contact", "id": "DENIC-1000022-HOLDER" },
-            "verifications": [
-                {
-                    "@type": "verificationInformation",
-                    "claims": [ "name" ],
-                    "result": "failed",
-                    "reference": "ABC123/45GHV",
-                    "date": "2026-11-10T11:00:00+01:00",
-                    "evidence": "idcard",
-                    "method": "physical_document",
-                    "trustFramework": "de_denic"
-                }
-            ]
-        }
-    ]
-}
-```
-
-Example verification read response of another client with Object Authorisation for the same domain name:
-
-<!-- example valid verificationProcess.read -->
-```json
-{
-    "@type": "verificationProcess",
-    "deletionDeadline": "2026-11-24T14:51:08Z",
-    "holders": [
-        {
-            "@type": "holderVerification",
-            "verifications": [
-                { "@type": "verificationInformation", "claims": [ "name" ], "result": "failed" }
-            ]
-        }
-    ]
 }
 ```
 
@@ -1961,68 +1246,6 @@ Example organisation read response of a registrar with request templates:
 ```
 
 ## Messages {#examples-messages}
-
-Example message read response with a Domain Status Message Object:
-
-<!-- example valid message.read -->
-```json
-{
-    "@type": "message",
-    "id": "8960348c-2a2b-4c41-9d8e-1f7e2b6c0a11",
-    "creationDate": "2026-11-12T14:51:08Z",
-    "status": "queued",
-    "data": {
-        "@type": "domainStatusMessage",
-        "objectType": "domainName",
-        "objectId": "foo.example",
-        "status": [ { "@type": "domainStatus", "label": "serverHold" } ],
-        "holders": [
-            { "@type": "objectReference", "objectType": "contact", "objectId": "DENIC-1000022-HOLDER" }
-        ],
-        "deletionDeadline": "2026-11-24T14:51:08Z",
-        "notices": [
-            {
-                "@type": "registryNotice",
-                "code": "16350000041",
-                "text": "Verification information must be provided for the holder(s) to avoid deletion by",
-                "arguments": [ "Date: 2026-11-24T14:51:08Z", "VerificationClaims: address;name" ]
-            }
-        ]
-    }
-}
-```
-
-Example message read response with a Contact Verification Message Object:
-
-<!-- example valid message.read -->
-```json
-{
-    "@type": "message",
-    "id": "5d1c7a40-8b3e-4f0a-a6d2-3c9e8f1b2d44",
-    "creationDate": "2026-11-12T15:00:00Z",
-    "status": "queued",
-    "data": {
-        "@type": "contactVerificationMessage",
-        "objectType": "contact",
-        "objectId": "DENIC-1000022-HOLDER",
-        "claims": [ "name", "address" ],
-        "referencedDomains": 2,
-        "earliestDeletion": {
-            "@type": "datedObjectReference",
-            "objectType": "domainName",
-            "objectId": "foo.example",
-            "date": "2026-11-24T14:51:08Z"
-        },
-        "notices": [
-            {
-                "@type": "registryNotice",
-                "code": "16350000051",
-                "text": "Please provide the requested verification information by means of a Contact UPDATE"
-            }
-        ]
-    }
-}
-```
 
 Example message read response with a Domain Expiry Warning Message Object about two domain names:
 
@@ -2125,26 +1348,6 @@ The following domain update request validates against the Effective Schema, but 
 }
 ```
 
-Example message read response with a Domain Status Message Object without a status:
-
-<!-- example invalid message.read -->
-```json
-{
-    "@type": "message",
-    "id": "8960348c-2a2b-4c41-9d8e-1f7e2b6c0a11",
-    "creationDate": "2026-11-12T14:51:08Z",
-    "status": "queued",
-    "data": {
-        "@type": "domainStatusMessage",
-        "objectType": "domainName",
-        "objectId": "foo.example",
-        "holders": [
-            { "@type": "objectReference", "objectType": "contact", "objectId": "DENIC-1000022-HOLDER" }
-        ]
-    }
-}
-```
-
 Example message read response with a Domain Expiry Message Object that refers to a contact:
 
 <!-- example invalid message.read -->
@@ -2188,96 +1391,6 @@ Example organisation read response with a reference to a request contact as Abus
     "status": [ { "@type": "organisationStatus", "label": "ok" } ],
     "roles": { "registrar": { "@type": "organisationRole" } },
     "abuseTemplate": { "@type": "requestContact", "id": "DENIC-1000022-AB" }
-}
-```
-
-Example contact create request with verification information without the evidence:
-
-<!-- example invalid contact.create -->
-```json
-{
-    "@type": "contact",
-    "id": "DENIC-1000022-HOLDER",
-    "contactInfo": {
-        "@type": "Card",
-        "version": "2.0",
-        "kind": "individual",
-        "name": { "full": "Erika Mustermann" },
-        "addresses": {
-            "addr": {
-                "components": [
-                    { "kind": "name", "value": "Example Street 1" },
-                    { "kind": "locality", "value": "Frankfurt am Main" },
-                    { "kind": "postcode", "value": "60311" }
-                ],
-                "countryCode": "DE"
-            }
-        },
-        "emails": { "email": { "address": "erika@example.com" } },
-        "phones": { "voice": { "number": "tel:+49.6912345678" } }
-    },
-    "verifications": [
-        {
-            "@type": "verificationInformation",
-            "claims": [ "name" ],
-            "result": "success",
-            "reference": "ABC123/45GHT",
-            "date": "2026-11-11T15:36:21+01:00",
-            "method": "auth",
-            "trustFramework": "de_denic"
-        }
-    ]
-}
-```
-
-Example contact update request with a claim that the extension does not define:
-
-<!-- example invalid contact.update -->
-```json
-{
-    "@type": "contact",
-    "contactInfo": {
-        "@type": "Card",
-        "version": "2.0",
-        "kind": "individual",
-        "name": { "full": "Erika Mustermann" },
-        "addresses": {
-            "addr": {
-                "components": [
-                    { "kind": "name", "value": "Example Street 1" },
-                    { "kind": "locality", "value": "Frankfurt am Main" },
-                    { "kind": "postcode", "value": "60311" }
-                ],
-                "countryCode": "DE"
-            }
-        },
-        "emails": { "email": { "address": "erika@example.com" } },
-        "phones": { "voice": { "number": "tel:+49.6912345678" } }
-    },
-    "verifications": [
-        {
-            "@type": "verificationInformation",
-            "claims": [ "phone" ],
-            "result": "success",
-            "reference": "ABC123/45GHW",
-            "date": "2026-11-11T15:36:21+01:00",
-            "evidence": "utility_account",
-            "method": "data",
-            "trustFramework": "de_denic"
-        }
-    ]
-}
-```
-
-Example verification read response without a deadline:
-
-<!-- example invalid verificationProcess.read -->
-```json
-{
-    "@type": "verificationProcess",
-    "holders": [
-        { "@type": "holderVerification", "holder": { "@type": "contact", "id": "DENIC-1000022-HOLDER" } }
-    ]
 }
 ```
 
@@ -2348,45 +1461,6 @@ Data Elements
 | uriTemplate | URI Template | 1 | read-only | String | A URI Template that states where requests are sent. |
 | upDate | Update Date | 0-1 | read-only | Timestamp | The date and time of the most recent modification of the URI Template. |
 
-Object: verificationInformation
-
-Object Name: Verification Information Object
-
-Object Type: Component
-
-Description: A record of a verification of the contact information of a contact: the claims verified, the result, the date, the evidence, and the method.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| claims | Claims | 1-3 | read-write | String | The claims of the contact information that were verified. |
-| result | Result | 1 | read-write | String | The result of the verification. |
-| reference | Reference | 0-1 | read-write | String | An identifier of the verification in the records of the sponsoring client. |
-| date | Date | 0-1 | read-write | Timestamp | The date and time of the verification. |
-| evidence | Evidence | 0-1 | read-write | String | The kind of evidence on which the verification is based. |
-| method | Method | 0-1 | read-write | String | The method of the verification. |
-| trustFramework | Trust Framework | 0-1 | read-write | String | The trust framework whose rules the verification follows. |
-
-Object: holderVerification
-
-Object Name: Holder Verification Object
-
-Object Type: Component
-
-Description: The verification information of one holder of a domain name.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| holder | Holder | 0-1 | read-only | Aggregation[Contact Data Object] | The holder. |
-| verifications | Verifications | 0-5 | read-only | Verification Information Object | The verifications of the holder. |
-
 Object: domainName (additions)
 
 Data Elements
@@ -2395,14 +1469,6 @@ Data Elements
 | ------------------ | ----------------------- | ----- | ---------- | --------------------------------------- | --------------------------------------------------------------------- |
 | generalRequest     | General Request Contact | 0-1   | read-write | Aggregation[Request Contact Data Object] | The request contact to which general requests about the domain name are sent. |
 | abuse              | Abuse Contact           | 0-1   | read-write | Aggregation[Request Contact Data Object] | The request contact to which reports of abuse of the domain name are sent.   |
-
-Object: contact (additions)
-
-Data Elements
-
-| Element Identifier | Element Name  | Card. | Mutability | Data Type                       | Description                                                                 |
-| ------------------ | ------------- | ----- | ---------- | ------------------------------- | --------------------------------------------------------------------------- |
-| verifications      | Verifications | 0-5   | read-write | Verification Information Object | The verifications of the contact information that the sponsoring client performed. |
 
 Object: organisation (additions)
 
@@ -2428,36 +1494,6 @@ Input Data Elements
 | dns            | DNS                     | 1     | DNS Data Object                           | The DNS data of the domain name.                 |
 
 Parameters: (None)
-
-Object: processes (additions)
-
-Data Elements
-
-| Element Identifier   | Element Name                              | Card. | Mutability | Data Type                                                | Description                                                              |
-| -------------------- | ----------------------------------------- | ----- | ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
-| verificationProcess  | Verification Processes                    | 0+    | read-only  | Aggregation[Verification Process Object]                 | The verification processes of the owning domain name.                    |
-
-Object: verificationProcess
-
-Object Name: Verification Process Object
-
-Object Type: Process
-
-Extends: baseProcess
-
-Description: Represents the verification of the holders of a domain name that the server requires, with its deadlines.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name      | Card. | Mutability | Data Type                  | Description |
-| ------------------ | ----------------- | ----- | ---------- | -------------------------- | ----------- |
-| holdDeadline       | Hold Deadline     | 0-1   | read-only  | Timestamp                  | The date and time after which the server places the domain name on hold. |
-| deletionDeadline   | Deletion Deadline | 0-1   | read-only  | Timestamp                  | The date and time after which the server deletes the domain name. |
-| holders            | Holders           | 1+    | read-only  | Holder Verification Object | The verification information of the holders of the domain name. |
-
-Operations: read. Input Data Elements: (None). Parameters: (None).
 
 Object: releaseProcess (additions)
 
@@ -2503,50 +1539,6 @@ Data Elements
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
 | objects | Objects | 1+ | read-only | Dated Object Reference Object | The domain names that expired, each with the date and time of its expiry. |
 
-Object: domainStatusMessage
-
-Object Name: Domain Status Message Object
-
-Object Type: Component
-
-Extends: baseMessage
-
-Description: Notification for the sponsoring client of the status of a domain name that the server decided after a request of the client, for example after a risk assessment, and of the deadlines to provide verification information.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| status | Status | 1+ | read-only | Domain Name Status Object | The status of the domain name. |
-| holders | Holders | 1+ | read-only | Object Reference Object | The holders of the domain name that the notification concerns. |
-| holdDeadline | Hold Deadline | 0-1 | read-only | Timestamp | The date and time by which verification information must be provided, after which the server places the domain name on hold. |
-| deletionDeadline | Deletion Deadline | 0-1 | read-only | Timestamp | The date and time by which verification information must be provided, after which the server deletes the domain name. |
-| notices | Notices | 0+ | read-only | Registry Notice Object | The notices of the registry about the event that the message reports. |
-
-Object: contactVerificationMessage
-
-Object Name: Contact Verification Message Object
-
-Object Type: Component
-
-Extends: baseMessage
-
-Description: Notification for the sponsoring client that verification information must be provided for a contact, to avoid that the domain names that refer to it are placed on hold or deleted.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| claims | Claims | 1+ | read-only | String | The claims of the contact to verify, for example `name`, `address`, or `email`. |
-| referencedDomains | Referenced Domain Names | 1 | read-only | Integer | The number of domain names that refer to the contact. |
-| earliestHold | Earliest Hold | 0-1 | read-only | Dated Object Reference Object | The domain name that refers to the contact and that the server places on hold first, with the deadline for it. |
-| earliestDeletion | Earliest Deletion | 1 | read-only | Dated Object Reference Object | The domain name that refers to the contact and that the server deletes first, with the deadline for it. |
-| notices | Notices | 1+ | read-only | Registry Notice Object | The notices of the registry about the event that the message reports. |
-
 Object: message (additions)
 
 Operation: query
@@ -2569,13 +1561,9 @@ The expanded URI Template of a domain name's request contacts is published in th
 
 The General Request and Abuse Templates of an organisation are part of the public contact data of a registrar, which the registry publishes, and any client can read them [@!I-D.ietf-rpp-data-objects, section 14.3.2]. As for a request contact, a `mailto` template that names the mailbox of a natural person makes that address public.
 
-A Verification Information Object records how the contact information of a holder, who can be a natural person, was verified: which claims, with which result, when, with which kind of evidence, for example an identity card or a passport, and by which method. It is personal data that the sponsoring client processes to meet the verification obligations of [@NIS2, Article 28]. It contains the kind of the evidence and not the evidence itself. A client SHOULD NOT put personal data, such as the number of an identity document, in the Reference, because the Reference serves only to find the record of the verification at the sponsoring client, and the server passes it to the registry.
-
-The server discloses the complete verification information of a contact to the sponsoring client only, in the Read of the contact and of the Verification Process Object of a domain name that the contact holds. To another client that presents the Object Authorisation of a domain name, it discloses the Claims and the Result of the verification information of each holder, without the Handle ID of the holder. It discloses verification information to no other client, and the registry does not publish it. A server MUST NOT record the data elements of a Verification Information Object in logs.
-
 The Keep Name Servers carries no personal data. A release keeps the holders of the domain name, whose data the registry then holds without a sponsoring client.
 
-The message types of the extension name contacts by their Handle ID and carry no contact information, such as the name or the postal address of a holder. The Claims of a Contact Verification Message Object name the kinds of contact information to verify, not their values, and the message types carry no verification information.
+The message types of the extension name domain names and carry no contact information.
 
 # Internationalisation Considerations {#i18n}
 
@@ -2594,6 +1582,8 @@ The variable `{Ulabel}` expands to the U-label of the domain name. The encoding 
 * move the domain update, contact update, domain deletion and contact deletion message types to the extension io.github.pawel-kow.rpp.registry-changes #261
 * move the authorisation information process and authorisation information issue process objects, their data elements of the processes object, and the authorisation information expiry, issue and withdrawal message types to the extension io.github.pawel-kow.rpp.authinfo #262
 * move the release process object, its data element of the processes object, and the domain release message type to the extension io.github.pawel-kow.rpp.release, which a preset with this extension contains, and add the data element keepNameservers to its release process object #263
+* move the verification information and holder verification objects, the data element verifications of the contact data object, the verification process object and its data element of the processes object, and the domain status and contact verification message types to the extension io.github.pawel-kow.rpp.verification, whose values and number of verifications the profile de.denic.rpp.profile.rri constrains #264
+* deliberate wire change: under the preset rri a claim, evidence, method or trust framework outside the lists of the registry, or more than five verifications, reach the registry and are refused with 400 02005, and under rri-strict the profile refuses them with 422 02308, both instead of 400 at the schema #264
 
 {toc="exclude"}
 {numbered="false"}
@@ -2663,7 +1653,7 @@ The implementation serves the Process Objects of the extension `io.github.pawel-
 * The registry deletes an AuthInfo1 at its expiry, on its use in CHPROV, on a holder change, on TRANSIT, and on the deletion of the domain.
 * The authorisation information of an Authorisation Information Issue Process Object is an AuthInfo2. The registry sends it by post to every holder, notifies the sponsoring RegAcc with `authInfo2Notify` (an Authorisation Information Issue Message Object), and allows it for a domain in the status `connect`, `failed`, or `redemptionPeriod`. For a domain in `redemptionPeriod` the registry restarts the redemption period with 30 days. An AuthInfo2 is valid for 30 days, and an AuthInfo1 and an AuthInfo2 can exist together.
 
-The implementation maps the verification information as follows:
+The implementation serves the Verifications and the Verification Process Object of the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION] as follows:
 
 | RPP                                   | RRI (XML 5.0), namespace `verification`                         |
 | ------------------------------------- | --------------------------------------------------------------- |
@@ -2682,10 +1672,11 @@ The implementation maps the verification information as follows:
 | `holderVerification.verifications`    | `verification:verificationInformation` of the holder            |
 Table: Mapping of verification information
 
+* Under the preset `rri`, which applies no profile, the implementation passes the values of a request to the registry, which refuses a claim, an evidence, a method, or a trust framework outside its lists (`63200041861`) and more than five blocks (`63200041862`). Under `rri-strict`, the profile refuses them before the registry (02308).
 * In contact CREATE and UPDATE, each block has `xsi:type="verification:verificationInformationType"`, in which all elements are required, and follows the other elements of the contact. Contact INFO returns the blocks of the contact. In domain INFO, a block of a holder has `xsi:type="verification:domainVerificationInformationType"`, in which only `verifiedClaims` and `verificationResult` are required.
 * The registry compares the claims without regard to case. The implementation sends them, and returns them, in lower case.
 * MTEST refuses a verification timestamp in the form with `Z` (`63200041861`, checked 2026-11-28 at 09:00 in Europe/Berlin) and takes one with an offset, so the implementation states the instant of the Date at the offset `+01:00`, and returns it in UTC.
-* A contact UPDATE replaces all data of the contact, and one without blocks deletes them. On a full update whose preset contains the extension, the implementation sends the blocks of the request. On a full update whose preset does not, and on a partial update that does not change the Verifications, it sends the blocks of the contact INFO that it reads before the update. A partial update of the Verifications is applied to the blocks of that INFO.
+* A contact UPDATE replaces all data of the contact, and one without blocks deletes them. On a full update whose preset contains the verification extension, the implementation sends the blocks of the request. On a full update whose preset does not, and on a partial update that does not change the Verifications, it sends the blocks of the contact INFO that it reads before the update. A partial update of the Verifications is applied to the blocks of that INFO.
 * The registry allows blocks on a contact of type `PERSON` or `ORG` only, and the allowed combinations of evidence, method, and claim are tabulated in its documentation. The implementation does not check the combination and maps the refusal (`63200041867`).
 * When a verification of the email address failed, the registry asks for a block with the result `failed`, and for a further block when a later verification succeeds. A block with the result `failed` places the domain names that the contact holds on hold. The client keeps the evidence for 12 months by the rules of the registry.
 * A contact UPDATE starts a new risk assessment of the domain names that the contact holds. The registry reports its result with `domainStatusUpdate` (a Domain Status Message Object).
@@ -2724,7 +1715,7 @@ The implementation maps the notifications of the registry (QUEUE-READ) to the me
 | `contactVerificationRequired` | `contactVerificationMessage` |
 Table: Message Types of RRI
 
-The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], and `domainReleaseMessage` that of [@RPP-RELEASE]. A server maps a notification to them when its preset contains these extensions.
+The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], `domainReleaseMessage` that of [@RPP-RELEASE], and `domainStatusMessage` and `contactVerificationMessage` those of [@RPP-VERIFICATION]. A server maps a notification to them when its preset contains these extensions.
 
 The data of a notification maps as follows:
 
@@ -2855,6 +1846,14 @@ The registry does not document how it encodes a U-label in an expanded template.
 <reference anchor="RPP-RELEASE" target="https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/release-extension.md">
   <front>
     <title>Release Extension for the RESTful Provisioning Protocol (RPP)</title>
+    <author initials="P." surname="Kowalik" fullname="Pawel Kowalik"/>
+    <date year="2026" month="November"/>
+  </front>
+</reference>
+
+<reference anchor="RPP-VERIFICATION" target="https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/verification-extension.md">
+  <front>
+    <title>Verification Extension for the RESTful Provisioning Protocol (RPP)</title>
     <author initials="P." surname="Kowalik" fullname="Pawel Kowalik"/>
     <date year="2026" month="November"/>
   </front>
