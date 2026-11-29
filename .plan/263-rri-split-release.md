@@ -64,9 +64,9 @@ rri-strict-preset.md, .spec/spec-issues.md, gap-analysis.md.
 - [x] Plan checkpoint (approved; spec text read in full, no mismatch with the plan)
 - [x] Package, schema copies, registration, RRI part, rri slimmed (WIP, see below)
 - [x] Hook (maintainer's design, below); was blocked on the maintainer's design of a generic mechanism for an extension to extend another extension's object or process (replaces RELEASE_PROCESS_MEMBERS and the `keep_nameservers` field of the core `Release`)
-- [ ] Configs, deploy template, presets, README, copy_models.sh
-- [ ] Tests updated and new ones, docs, import-linter contracts
-- [ ] Checks (lint-imports, unit, smoke, MTEST reachability + smoke), draft PR
+- [x] Configs, deploy template, presets, README, copy_models.sh
+- [x] Tests updated and new ones, docs, import-linter contracts
+- [x] Checks, draft PR
 
 ## Findings
 
@@ -112,3 +112,9 @@ unless a hook states fields; rri's hook (`registry_adapter/rri/extensions/rri/re
   `processId`; `unevaluatedProperties` refuses it). The doc test expected a jsonschema ValidationError, but the validator raises
   a ValueError "Undeclared property" for it: the test is fixed to accept that, not the spec or schema.
 - 22 failing tests were presets or extension tuples with rri and without release (rri extends a release definition): release added.
+
+## Check results (commit of the hook, no code edits during the run)
+
+- `lint-imports`: 44 kept, 0 broken. Unit: 3495 passed.
+- MTEST reachability (`domain_availability` test3-a_label on rri-mtest): passed. Smoke (`pytest -n 4 -m smoke tests/integration`, covers MTEST): 251 passed, 581 skipped, 0 failed.
+- release_process group on rri-mtest, once (all 6 incl. test1 release keeps and test2 release without keeping the name servers, which release real MTEST domains): 6 passed.
