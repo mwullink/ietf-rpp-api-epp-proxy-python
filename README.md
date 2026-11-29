@@ -96,6 +96,7 @@ rpp_extensions:
   - extensions.registry_changes
   - extensions.authinfo
   - extensions.release
+  - extensions.verification
 rpp_backend_profile:
   extends: rri                    # the generic RRI profile, src/settings/profiles/rri.yaml
   presets: [base, rri, rri-strict]  # the RPP presets offered (src/rpp/schema/schemas/presets, and the extension's)
