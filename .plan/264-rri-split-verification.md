@@ -82,3 +82,13 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
   stated members (`validate_request_schema(..., member=)`); create and PUT already did.
 - Wire change (accepted): rri: 400 `02005` from the registry for unknown evidence/method/claim/trustFramework and a sixth record (was 400 `02001`
   at schema validation); rri-strict: 422 `02308`.
+
+## Review round 1 (fixes 1-6, no further defects open)
+
+1. Violating examples of rri-profile.md carry the constrained definition and the refusal path; new example: contact.create with six verifications; test
+   checks the tagged set equals the constrained set and the path. Side fix: `schema_scope._most_relevant` skips the root `unevaluatedProperties`
+   error, which hid the refusing member (path was `$`, now `$.verifications[0].evidence`).
+2. Valid PATCH under rri-strict test. 3. The date rule is in the RRI part (`VerificationDateRefused`, a ValueError too; the contact gateway turns an
+   `UnsupportedFeature` of a hook into a refusal); the generic mapping only normalises t/z. 4-6 docs and comments.
+- Re-run: lint-imports 45 kept; unit 3533 passed; smoke 251 passed, 581 skipped; contact_verification on rri-mtest 6 passed.
+- Item 7 (domain patch profile checks, contact patch step order): separate issues, not fixed here.
