@@ -271,3 +271,13 @@ def test_a_contact_with_the_values_of_denic_is_sent_under_the_strict_preset():
     response = client.post("/contacts", json={**CONTACT, "id": HANDLE, "verifications": [BLOCK]}, headers=named(STRICT))
 
     assert response.status_code == 201, response.text
+
+
+def test_a_contact_patch_with_the_values_of_denic_is_sent_under_the_strict_preset():
+    client, clients = setup(CONTACT_INFO, reply(), CONTACT_INFO)
+
+    response = client.patch(CONTACT_URL, json=[{"op": "add", "path": "/verifications", "value": BLOCK}],
+                            headers=named(STRICT))
+
+    assert response.status_code == 200, response.text
+    assert len(clients[0].sent) >= 2 and sum("<contact:update>" in sent for sent in clients[0].sent) == 1
