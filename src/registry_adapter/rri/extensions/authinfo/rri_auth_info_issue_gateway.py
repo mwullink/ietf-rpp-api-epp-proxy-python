@@ -1,4 +1,4 @@
-from registry_adapter.rri.extensions.rri.commands.auth_info_issue.create import rri_auth_info_issue_create
+from registry_adapter.rri.extensions.authinfo.commands.auth_info_issue.create import rri_auth_info_issue_create
 
 
 class RriAuthInfoIssueGateway:

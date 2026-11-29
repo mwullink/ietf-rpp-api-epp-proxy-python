@@ -10,8 +10,8 @@ SCHEMAS = Path(__file__).parent / "rpp" / "schema"
 
 
 def register(registry: ExtensionRegistry) -> None:
-    """Registers the extension (docs/extensions/domain-lock-extension.md): its schema, the mapper of its message types, its part of
-    the RRI backend, and the extension in the backend profile. It has no object. It depends on the messages extension."""
+    """Registers the extension (docs/extensions/domain-lock-extension.md): its schema, the mapper of its message types, and the
+    extension in the backend profile. It has no object. It depends on the messages extension."""
     MESSAGE_MAPPERS.add(DomainLockMessageMapper())
     registry.add(RegisteredExtension(
         id=EXTENSION_ID,

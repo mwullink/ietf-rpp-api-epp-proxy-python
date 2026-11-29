@@ -35,7 +35,8 @@ TYPES = {
 # the extensions that own the types of the registry's lock, changes and deletions (docs/extensions/); the rest is the rri extension's
 LOCK = "io.github.pawel-kow.rpp.domain-lock"
 CHANGES = "io.github.pawel-kow.rpp.registry-changes"
-OWNERS = {"lockCreate": LOCK, "lockDelete": LOCK, "domainUpdate": CHANGES, "contactUpdate": CHANGES,
+AUTHINFO = "io.github.pawel-kow.rpp.authinfo"
+OWNERS = {"authInfoExpire": AUTHINFO, "authInfo2Notify": AUTHINFO, "authInfo2Delete": AUTHINFO, "lockCreate": LOCK, "lockDelete": LOCK, "domainUpdate": CHANGES, "contactUpdate": CHANGES,
           "domainDelete": CHANGES, "contactDelete": CHANGES}
 
 

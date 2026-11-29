@@ -230,5 +230,6 @@ def test_discovery_states_the_rri_extension():
         ("extension", "de.denic.rpp.rri", "DENIC RRI"),
         ("extension", "io.github.pawel-kow.rpp.messages", "RPP Message Components"),
         ("extension", "io.github.pawel-kow.rpp.domain-lock", "RPP Domain Lock Messages"),
-        ("extension", "io.github.pawel-kow.rpp.registry-changes", "RPP Registry Change Messages")]
+        ("extension", "io.github.pawel-kow.rpp.registry-changes", "RPP Registry Change Messages"),
+        ("extension", "io.github.pawel-kow.rpp.authinfo", "RPP Authorisation Information")]
     assert body["extensions"][0]["url"].startswith("https://")

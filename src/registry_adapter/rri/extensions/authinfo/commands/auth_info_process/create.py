@@ -1,5 +1,5 @@
 from core.result.result_code import ResultCode
-from extensions.rri.core.model.auth_info_setting import AuthInfoSetting
+from extensions.authinfo.core.model.auth_info_setting import AuthInfoSetting
 from registry_adapter.rri.commands.domain.auth_info import rri_create_auth_info1
 
 # The registry refuses an `expire` it does not allow: after its limit of the lifetime, or on some dates within it (#134).

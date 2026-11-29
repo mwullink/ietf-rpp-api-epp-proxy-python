@@ -112,6 +112,12 @@
               "id": "io.github.pawel-kow.rpp.registry-changes",
               "name": "RPP Registry Change Messages",
               "version": "0.1.0"
+            },
+            {
+              "@type": "extension",
+              "id": "io.github.pawel-kow.rpp.authinfo",
+              "name": "RPP Authorisation Information",
+              "version": "0.1.0"
             }
           ],
           "profiles": [],

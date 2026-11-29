@@ -1,9 +1,9 @@
-"""The preset check of the process paths of the rri extension: a preset without the extension refuses them, only where the
+"""The preset check of the process paths of the authinfo extension: a preset without the extension refuses them, only where the
 extension adds them (the collection and the segment), and leaves them out of its OpenAPI document."""
 import pytest
 
 from core.session.session_pool import SessionPool
-from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
+from extensions.authinfo.core.extension_id import EXTENSION_ID
 from rpp.http.app import create_app
 from rpp.http.extension_paths import process_segment
 from rpp.http.preset_middleware import PresetMiddleware

@@ -46,7 +46,7 @@ PRESETS = {
 
 def register(registry: ExtensionRegistry) -> None:
     """Registers every part of the extension in the pipeline: its schema, the data model, the OpenAPI fragment and the
-    handlers of its paths, its objects, its part of the SQLite backend, the leaves it adds to the backend profile, and the
+    handlers of its paths, its objects, the leaves it adds to the backend profile, and the
     RPP preset that offers it."""
     registry.add(RegisteredExtension(
         id=EXTENSION_ID,

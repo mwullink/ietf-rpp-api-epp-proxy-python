@@ -1,7 +1,6 @@
 """The message types of the rri extension (docs/rri/rri-extension.md, Message Types): the events of its core as the `data` of a
 message, for the definitions `rpp:messages` of its schema maps."""
 from extensions.messages.rpp.mapping.components import notice, reference, subject
-from extensions.rri.core.model.auth_info_message_event import AuthInfoMessageEvent
 from extensions.rri.core.model.bulk_message_event import BulkMessageEvent
 from extensions.rri.core.model.contact_verification_message_event import ContactVerificationMessageEvent
 from extensions.rri.core.model.domain_status_message_event import DomainStatusMessageEvent
@@ -15,10 +14,6 @@ def _bulk(event: BulkMessageEvent) -> dict:
 
 def _notices(event: NoticeMessageEvent) -> dict:
     return {**subject(event.object), "notices": [notice(n) for n in event.notices]}
-
-
-def _auth_info(event: AuthInfoMessageEvent) -> dict:
-    return {**subject(event.object), **({"expiryDate": event.expiry_date} if event.expiry_date else {})}
 
 
 def _domain_status(event: DomainStatusMessageEvent) -> dict:
@@ -50,8 +45,6 @@ class RriMessageMapper:
             members = _bulk(event)
         elif isinstance(event, NoticeMessageEvent):
             members = _notices(event)
-        elif isinstance(event, AuthInfoMessageEvent):
-            members = _auth_info(event)
         elif isinstance(event, DomainStatusMessageEvent):
             return {"@type": "domainStatusMessage", **_domain_status(event)}
         elif isinstance(event, ContactVerificationMessageEvent):

@@ -21,7 +21,8 @@ READ = {"@type": "domainName", "name": "foo.example", "status": [{"@type": "doma
 # the rri extension refers to the Component Objects of the messages extension, so a preset that has it has that one too
 RRI_EXTENSIONS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages")
 
-PRESET_EXTENSIONS = (*RRI_EXTENSIONS, "io.github.pawel-kow.rpp.domain-lock", "io.github.pawel-kow.rpp.registry-changes")
+PRESET_EXTENSIONS = (*RRI_EXTENSIONS, "io.github.pawel-kow.rpp.domain-lock", "io.github.pawel-kow.rpp.registry-changes",
+                    "io.github.pawel-kow.rpp.authinfo")
 
 
 def scope_of(*profiles, extensions=(), held=()):

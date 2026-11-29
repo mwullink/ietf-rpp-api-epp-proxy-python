@@ -2,8 +2,8 @@ from typing import Protocol
 
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
-from extensions.rri.core.model.auth_info_process import AuthInfoProcess
-from extensions.rri.core.model.auth_info_setting import AuthInfoSetting
+from extensions.authinfo.core.model.auth_info_process import AuthInfoProcess
+from extensions.authinfo.core.model.auth_info_setting import AuthInfoSetting
 
 
 class AuthInfoProcessGateway(Protocol):

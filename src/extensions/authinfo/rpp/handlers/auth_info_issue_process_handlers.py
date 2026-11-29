@@ -1,7 +1,7 @@
-"""The Authorisation Information Issue Process Object of the rri extension (docs/rri/rri-extension.md)."""
+"""The Authorisation Information Issue Process Object of the authinfo extension (docs/extensions/authinfo-extension.md)."""
 from core.result.error_response import ErrorResponse
-from extensions.rri.core.flows.auth_info_issue_flows import create_auth_info_issue
-from extensions.rri.rpp.mapping import auth_info_issue_process
+from extensions.authinfo.core.flows.auth_info_issue_flows import create_auth_info_issue
+from extensions.authinfo.rpp.mapping import auth_info_issue_process
 from rpp.http.context import get_backend, request_profile
 from rpp.http.headers import client_transaction_id, generate_rpp_response_headers
 from rpp.http.operation import map_request, rpp_operation

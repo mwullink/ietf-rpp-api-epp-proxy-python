@@ -1,8 +1,8 @@
-from extensions.rri.core.model.auth_info_setting import AuthInfoSetting
+from extensions.authinfo.core.model.auth_info_setting import AuthInfoSetting
 from registry_adapter.rri.commands.domain.auth_info import bad_auth_info, valid_auth_info1
-from registry_adapter.rri.extensions.rri.commands.auth_info_process.create import rri_auth_info_process_create
-from registry_adapter.rri.extensions.rri.commands.auth_info_process.delete import rri_auth_info_process_delete
-from registry_adapter.rri.extensions.rri.commands.auth_info_process.info import rri_auth_info_process_info
+from registry_adapter.rri.extensions.authinfo.commands.auth_info_process.create import rri_auth_info_process_create
+from registry_adapter.rri.extensions.authinfo.commands.auth_info_process.delete import rri_auth_info_process_delete
+from registry_adapter.rri.extensions.authinfo.commands.auth_info_process.info import rri_auth_info_process_info
 
 
 class RriAuthInfoProcessGateway:

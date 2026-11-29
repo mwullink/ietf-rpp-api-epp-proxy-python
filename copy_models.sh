@@ -11,6 +11,7 @@ cp -v .spec/rri-extension.schema.json .spec/rri-profile.schema.json ./src/extens
 cp -v .spec/messages-extension.schema.json ./src/extensions/messages/rpp/schema/
 cp -v .spec/domain-lock-extension.schema.json ./src/extensions/domain_lock/rpp/schema/
 cp -v .spec/registry-changes-extension.schema.json ./src/extensions/registry_changes/rpp/schema/
+cp -v .spec/authinfo-extension.schema.json ./src/extensions/authinfo/rpp/schema/
 # The Profile Schema of the EPP Compatibility Profile, from draft-kowalik-rpp-epp-compatibility.
 cp -v .spec/epp-compatibility-profile.schema.json ./src/rpp/schema/schemas/profiles/epp-compatibility.schema.json
 # The demo extension of the SQLite backend, described in docs/demo/planets-extension.md.

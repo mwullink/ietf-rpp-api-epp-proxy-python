@@ -30,13 +30,9 @@ STRICT_PRESET_KEY = "rri-strict"
 PROFILE_KEY = "rri"
 
 # The Process Objects it adds to a domain name (docs/rri/rri-extension.md).
-PROCESSES = {"domainName": ("authInfoProcess", "authInfoIssueProcess", "verificationProcess", "releaseProcess")}
+PROCESSES = {"domainName": ("verificationProcess", "releaseProcess")}
 
 # The operations of each, the leaves the test selectors read.
-AUTH_INFO_PROCESS = "domainName.processes.authInfoProcess.operations"
-
-AUTH_INFO_ISSUE_PROCESS = "domainName.processes.authInfoIssueProcess.operations"
-
 VERIFICATION_PROCESS = "domainName.processes.verificationProcess.operations"
 
 RELEASE_PROCESS = "domainName.processes.releaseProcess.operations"
@@ -58,7 +54,7 @@ def _profile() -> dict:
 
 def register(registry: ExtensionRegistry) -> None:
     """Registers every part of the extension in the pipeline: its schema, the data model, the OpenAPI fragment and the
-    handlers of its request contact paths, the mapper of the request contacts of a domain, the one of the request templates of an organisation, the mapper of its message types, its part of the RRI backend, the
+    handlers of its request contact paths, the mapper of the request contacts of a domain, the one of the request templates of an organisation, the mapper of its message types, the
     leaves it adds to the backend profile, and the RPP presets that offer it (the preset `rri`, and `rri-strict` with the DENIC RRI profile applied) with the profile."""
     CONTACT_MEMBERS.add(ContactVerificationMembers())
     DOMAIN_MEMBERS.add(RequestContactMembers())
@@ -78,14 +74,12 @@ def register(registry: ExtensionRegistry) -> None:
             "presets": [PRESET_KEY],
             "default_preset": PRESET_KEY,
             "domainName": {"generalRequest": REQUEST_CONTACT_LIMITS, "abuse": REQUEST_CONTACT_LIMITS,
-                           "processes": {"authInfoProcess": {"operations": ["create", "read", "delete"]},
-                                         "authInfoIssueProcess": {"operations": ["create"]},
-                                         "verificationProcess": {"operations": ["read"]},
+                           "processes": {"verificationProcess": {"operations": ["read"]},
                                          "releaseProcess": {"operations": ["create"]}}},
         },
         profile_leaves={**{f"domainName.{role}.{limit}": int for role in ("generalRequest", "abuse")
                            for limit in ("min_count", "max_count")},
-                        AUTH_INFO_PROCESS: tuple, AUTH_INFO_ISSUE_PROCESS: tuple, VERIFICATION_PROCESS: tuple, RELEASE_PROCESS: tuple},
+                        VERIFICATION_PROCESS: tuple, RELEASE_PROCESS: tuple},
         presets={PRESET_KEY: _definition("rri-preset.yaml"), STRICT_PRESET_KEY: _definition("rri-strict-preset.yaml")},
         profiles={PROFILE_KEY: _profile()},
     ))

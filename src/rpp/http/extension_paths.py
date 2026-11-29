@@ -8,11 +8,7 @@ import re
 
 from registration import ExtensionRegistry
 from rpp.schema.extensions import EXTENSIONS
-
-
-def plural(identifier: str) -> str:
-    """Core §16.1.1, for the identifiers here: `es` after an `s` (`authInfoProcess` is `authInfoProcesses`)."""
-    return f"{identifier}es" if identifier.endswith("s") else f"{identifier}s"
+from rpp.schema.process_openapi import plural
 
 
 # The data objects of the drafts that have paths of their own.

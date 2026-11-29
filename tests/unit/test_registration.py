@@ -123,3 +123,43 @@ def test_the_rri_backend_names_the_extension_it_has_no_gateways_for():
 
     with pytest.raises(KeyError, match="no gateways for the extension io.github.pawel-kow.rpp.messages"):
         backend.extension("io.github.pawel-kow.rpp.messages")
+
+
+def test_extensions_that_add_to_the_same_object_have_their_leaves_merged():
+    """Latent defect before #262: the second extension replaced the whole object of the first, as only one extension added
+    leaves of a domain name."""
+    registry = ExtensionRegistry()
+    registry.add(extension("a", profile_layer={"domainName": {"abuse": {"max_count": 1}, "processes": {"p": {"operations": ["read"]}}}}))
+    registry.add(extension("b", profile_layer={"domainName": {"processes": {"q": {"operations": ["create"]}}}}))
+
+    layers = with_extensions([{"objects": []}], registry)
+
+    assert layers[1] == {"domainName": {"abuse": {"max_count": 1},
+                                        "processes": {"p": {"operations": ["read"]}, "q": {"operations": ["create"]}}}}
+
+
+def test_a_leaf_two_extensions_state_with_the_same_value_is_fine():
+    registry = ExtensionRegistry()
+    registry.add(extension("a", profile_layer={"domainName": {"size": 3}}))
+    registry.add(extension("b", profile_layer={"domainName": {"size": 3}}))
+
+    assert with_extensions([{"objects": []}], registry)[1] == {"domainName": {"size": 3}}
+
+
+def test_a_leaf_two_extensions_state_with_different_values_stops_the_app_naming_both():
+    registry = ExtensionRegistry()
+    registry.add(extension("a", profile_layer={"domainName": {"processes": {"p": {"operations": ["read"]}}}}))
+    registry.add(extension("b", profile_layer={"domainName": {"processes": {"p": {"operations": ["create"]}}}}))
+
+    with pytest.raises(ValueError, match=r"a and b.*domainName\.processes\.p\.operations"):
+        with_extensions([{"objects": []}], registry)
+
+
+@pytest.mark.parametrize("first, second", [({"d": {"x": 1}}, {"d": 5}), ({"d": 5}, {"d": {"x": 1}})])
+def test_a_leaf_meeting_an_object_stops_the_app_naming_both_extensions(first, second):
+    registry = ExtensionRegistry()
+    registry.add(extension("a", profile_layer={"domainName": first}))
+    registry.add(extension("b", profile_layer={"domainName": second}))
+
+    with pytest.raises(ValueError, match=r"a and b.*domainName\.d"):
+        with_extensions([{"objects": []}], registry)

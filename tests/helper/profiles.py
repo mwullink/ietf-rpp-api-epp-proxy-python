@@ -9,7 +9,8 @@ from rpp.schema.extension_registration import register_all
 from registry_setup import backend_parts
 from settings.load_settings import PROFILES
 
-RRI_EXTENSIONS = ("extensions.rri", "extensions.messages", "extensions.domain_lock", "extensions.registry_changes")
+RRI_EXTENSIONS = ("extensions.rri", "extensions.messages", "extensions.domain_lock", "extensions.registry_changes",
+                  "extensions.authinfo")
 
 
 def registry_of(*modules: str) -> ExtensionRegistry:
