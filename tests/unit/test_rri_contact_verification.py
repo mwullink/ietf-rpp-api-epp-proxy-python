@@ -326,6 +326,17 @@ def test_a_date_the_server_cannot_state_is_refused_without_the_value_and_sends_n
     assert all(not c.sent for c in clients)
 
 
+def test_a_full_update_with_a_date_the_server_cannot_state_is_refused_after_the_read_and_sends_no_update():
+    client, clients = setup(CONTACT_INFO)
+    date = "0001-01-01T00:30:00+05:00"
+
+    response = put(client, {**CONTACT, "verifications": [broken({"date": date})]})
+
+    assert response.status_code == 400 and response.headers["RPP-Code"] == "02005", response.text
+    assert date not in response.text and date[:19] not in response.text
+    assert len(clients[0].sent) == 1 and all("<contact:update" not in sent for sent in clients[0].sent)
+
+
 def test_a_partial_update_with_a_date_the_server_cannot_state_is_refused_without_the_value():
     client, clients = setup(CONTACT_INFO)
 

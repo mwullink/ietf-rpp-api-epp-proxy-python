@@ -92,3 +92,12 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
    `UnsupportedFeature` of a hook into a refusal); the generic mapping only normalises t/z. 4-6 docs and comments.
 - Re-run: lint-imports 45 kept; unit 3533 passed; smoke 251 passed, 581 skipped; contact_verification on rri-mtest 6 passed.
 - Item 7 (domain patch profile checks, contact patch step order): separate issues, not fixed here.
+
+## Review round 2 (no defects; five edits)
+
+- Wire change added to the PR body for the maintainer's acceptance: (a) side fix, all presets: a 422 `02308` from a constraint composed in place at an
+  extension definition names the member's path and the broken keyword instead of `$` / "unevaluatedProperties" (rri-strict verifications; the sqlite demo
+  habitable-atmospheres now `$.atmosphere.pressure`); the code is unchanged; #244 (`false` sub-schema at `$`) is not affected. (b) A contact PUT with a
+  verification date the RRI server cannot state answers 400 `02005` after one INFO (before: refused before the INFO); nothing is sent as UPDATE.
+- Tests: habitable-atmospheres path and reason; PUT with an unstatable date. Docstring of `_most_relevant`; architecture doc sentence on `fields` hooks.
+- Smoke and MTEST of be3dcd6 stand (the later changes are tests, a docstring and docs); lint-imports and unit rerun on the final code commit.

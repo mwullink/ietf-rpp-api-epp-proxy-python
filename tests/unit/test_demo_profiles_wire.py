@@ -147,6 +147,12 @@ def test_habitable_atmospheres_refuses_a_pressure_outside_its_range(app, pressur
     assert app.planet("planets-complete", atmosphere=atmosphere(pressure)).status_code == 201
 
 
+def test_habitable_atmospheres_names_the_member_and_the_keyword_it_refuses_a_pressure_by(app):
+    error = refused_by(app.planet("planets-atmosphere", atmosphere=atmosphere(5)), "habitable-atmospheres")
+
+    assert error["paths"] == ["$.atmosphere.pressure"] and "breaks the constraint 'maximum'" in error["reason"]
+
+
 def test_habitable_atmospheres_refuses_a_pressure_outside_its_range_on_a_partial_update(app):
     assert app.planet("planets-atmosphere", atmosphere=atmosphere(1.0)).status_code == 201
 

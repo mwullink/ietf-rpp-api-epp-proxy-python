@@ -15,7 +15,7 @@ _UNEXPECTED = re.compile(r"\((.*) (?:was|were) unexpected\)")
 
 
 def _most_relevant(errors):
-    """The error a violation names. `unevaluatedProperties` at the root fails whenever a constraint composed in place fails (the
+    """The error a violation names. An `unevaluatedProperties` error (at the root or at the holder of an in-place composition) arises whenever a constraint composed in place fails (the
     members the failed subschema would have evaluated are then unevaluated), at a shallower path than the constraint itself, and
     best_match prefers the shallower: the others are the ones that say which member breaks which constraint."""
     return best_match([error for error in errors if error.validator != UNEVALUATED] or errors)
