@@ -1,8 +1,7 @@
-"""The OpenAPI fragment of the rri extension: the paths of its request contacts and of the Process Objects it adds to a
-domain name (docs/rri/rri-extension.md; the paths: `rpp.schema.process_openapi`). Core §16.1
+"""The OpenAPI fragment of the rri extension: the paths of its request contacts (docs/rri/rri-extension.md). Core §16.1
 derives every path from an object's Identifier (guidelines §5.7): `/requestContacts`, `/requestContacts/{id}` and
 `/requestContacts/{id}/availability`. The OpenAPI document of the drafts has none of them, so they are made from the
-paths of the contact, whose uniform interface a request contact shares (not its processes), with their own operationIds.
+paths of the contact, whose uniform interface a request contact shares, with their own operationIds.
 Their schemas are plain objects: the mappers validate with the schema of the extension.
 
 The operationIds are `requestContacts_read` and so on, as the document of the drafts names the operations of the contact;
@@ -10,7 +9,7 @@ each operation names the module of its handler (`x-openapi-router-controller`)."
 import copy
 import re
 
-from rpp.schema.process_openapi import ProcessPaths, plural, process_paths
+from rpp.schema.process_openapi import plural
 
 HANDLERS = "extensions.rri.rpp.handlers"
 
@@ -58,11 +57,4 @@ def openapi_fragment(drafts: dict) -> dict:
     for suffix in SUFFIXES:
         path = copy.deepcopy(drafts["paths"][f"/{plural(TEMPLATE)}{suffix}"])
         paths[f"/{plural(IDENTIFIER)}{suffix}"] = _renamed(path, schemas)
-    paths.update(process_paths(drafts, schemas, PROCESSES))
     return {"paths": paths, "components": {"schemas": schemas}}
-
-
-# The Process Objects of the extension (the authorisation information processes are the authinfo extension's, the release process the release extension's).
-PROCESSES = (
-    ProcessPaths("verificationProcess", "domainNameVerificationProcesses", f"{HANDLERS}.verification_process_handlers"),
-)

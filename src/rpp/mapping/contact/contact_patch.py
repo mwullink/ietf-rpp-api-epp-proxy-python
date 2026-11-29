@@ -222,12 +222,15 @@ def rpp_to_model_with_current(contact_id: str, rpp: list, current: Contact, *, k
     refuse_removals_by_profile("contact.update", operations, extensions)    # after step 1, before step 2
     validate_request_schema("contact.read", patched, extensions, patched=True)
     # A member the patch names is restated, and checked as an update states it: the read definition does not enforce
-    # the values a request may use. One it leaves alone is left as it is stored, whatever the read shows.
+    # the values a request may use, and an applicable profile may constrain them (json §Profiles and Validation, step 2). One it leaves alone is left as it is stored, whatever the read shows.
     stated = frozenset(member for member in CONTACT_MEMBERS.members("contact.update", extensions)
                        if any(operation.path == f"/{member}" for operation in operations))
-    validate_schema("contact.update", {"@type": "contact", "contactInfo": {"@type": "Card", "version": "2.0"},
-                                       **{member: patched[member] for member in stated if member in patched}},
-                    extensions)
+    update = {"@type": "contact", "contactInfo": {"@type": "Card", "version": "2.0"},
+              **{member: patched[member] for member in stated if member in patched}}
+    validate_schema("contact.update", update, extensions)
+    for member in stated:           # and the profiles of the request, for the members only (the card is no part of this check)
+        if member in patched:
+            validate_request_schema("contact.update", update, extensions, member=member)
     patched = patched if kind_held else _with_derived_kind(patched, operations)
     requested = {member: value for member, value in patched.items() if member not in READ_ONLY_MEMBERS}
     requested, held = CONTACT_MEMBERS.split(requested, "contact.update", extensions, stated=stated)

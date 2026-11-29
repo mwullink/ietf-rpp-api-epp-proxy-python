@@ -5,9 +5,10 @@ from datetime import datetime, timedelta, timezone
 
 from xsdata.models.datatype import XmlDateTime
 
-from extensions.rri.core.model.contact_verifications import ContactVerifications
-from extensions.rri.core.model.verification_information import VerificationInformation
+from extensions.verification.core.model.contact_verifications import ContactVerifications
+from extensions.verification.core.model.verification_information import VerificationInformation
 from registry_adapter.rri.commands.shared.rri_time import utc_time, utc_time_of_text
+from registry_adapter.rri.extensions.verification.date_refused import VerificationDateRefused
 from registry_adapter.rri.xml.generated import verification_5_0 as rri
 
 logger = logging.getLogger(__name__)
@@ -61,13 +62,14 @@ OFFSET = timezone(timedelta(hours=1))
 
 def _instant(text: str) -> XmlDateTime:
     """The date of a request as the registry takes it: the instant at a fixed offset (`+01:00`), never `Z`. A date
-    without an offset is taken as UTC. The RPP mapper has refused a date that is no such instant; ValueError (with no part of the value) is for a stored one."""
+    without an offset is taken as UTC. Raises `VerificationDateRefused` (400 `02005`, with no part of the value) for a date that cannot be
+    stated so; the generic extension passes any valid date on, this is the one place of the rule."""
     try:
         moment = datetime.fromisoformat(text)
         moment = moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment
         moment = moment.astimezone(OFFSET)
     except (ValueError, OverflowError):
-        raise ValueError("A verification date cannot be stated at the offset of the registry") from None
+        raise VerificationDateRefused("The date of a verification record is not an instant the server can state") from None
     fraction = f".{moment.microsecond:06d}" if moment.microsecond else ""
     return XmlDateTime.from_string(f"{moment:%Y-%m-%dT%H:%M:%S}{fraction}+01:00")
 
@@ -90,7 +92,7 @@ def block_of(record: VerificationInformation) -> rri.VerificationInformationType
 
 
 class ContactMembers:
-    """What the rri extension adds to the contact commands (`MEMBERS["contact"]`)."""
+    """What the verification extension adds to the contact commands (`MEMBERS["contact"]`)."""
 
     def read(self, data) -> ContactVerifications:
         """The records of a contact INFO."""

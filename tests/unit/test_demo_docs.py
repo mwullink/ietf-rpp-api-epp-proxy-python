@@ -35,7 +35,7 @@ register_all(REGISTRY)
 DEFINITIONS = Definitions.load(REGISTRY, EXTENSIONS)
 
 PLANETS = "org.example.rpp.extension.planets"
-EXAMPLE = re.compile(r"<!-- example (valid|invalid|violates) ([\w.]+) -->\n```json\n(.*?)```", re.DOTALL)
+EXAMPLE = re.compile(r"<!-- example (valid|invalid|violates) ([\w.]+)(?: [^>]*?)? -->\n```json\n(.*?)```", re.DOTALL)
 DEFINITION = re.compile(r"<!-- definition ([\w.]+) -->\n```json\n(.*?)```", re.DOTALL)
 PACKAGES = {"planet-atmosphere": "planet_atmosphere", "satellite-orbit": "satellite_orbit"}
 

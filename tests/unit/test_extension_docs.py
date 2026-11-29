@@ -17,11 +17,11 @@ pytestmark = pytest.mark.lazy_schemas
 
 ROOT = Path(__file__).parents[2]
 
-NAMES = ("messages", "domain-lock", "registry-changes", "authinfo", "release", "rri")
+NAMES = ("messages", "domain-lock", "registry-changes", "authinfo", "release", "verification", "rri")
 
 # the folder of the document under docs/
 FOLDERS = {"messages": "extensions", "domain-lock": "extensions", "registry-changes": "extensions", "authinfo": "extensions",
-           "release": "extensions",
+           "release": "extensions", "verification": "extensions",
            "rri": "rri"}
 
 EXAMPLE = re.compile(r"<!-- example (valid|invalid) ([\w.]+) -->\n```json\n(.*?)```", re.DOTALL)

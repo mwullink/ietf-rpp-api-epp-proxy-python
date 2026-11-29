@@ -37,7 +37,8 @@ LOCK = "io.github.pawel-kow.rpp.domain-lock"
 CHANGES = "io.github.pawel-kow.rpp.registry-changes"
 AUTHINFO = "io.github.pawel-kow.rpp.authinfo"
 RELEASE = "io.github.pawel-kow.rpp.release"
-OWNERS = {"domainTransit": RELEASE, "authInfoExpire": AUTHINFO, "authInfo2Notify": AUTHINFO, "authInfo2Delete": AUTHINFO, "lockCreate": LOCK, "lockDelete": LOCK, "domainUpdate": CHANGES, "contactUpdate": CHANGES,
+VERIFICATION = "io.github.pawel-kow.rpp.verification"
+OWNERS = {"domainTransit": RELEASE, "domainStatusUpdate": VERIFICATION, "contactVerificationRequired": VERIFICATION, "authInfoExpire": AUTHINFO, "authInfo2Notify": AUTHINFO, "authInfo2Delete": AUTHINFO, "lockCreate": LOCK, "lockDelete": LOCK, "domainUpdate": CHANGES, "contactUpdate": CHANGES,
           "domainDelete": CHANGES, "contactDelete": CHANGES}
 
 

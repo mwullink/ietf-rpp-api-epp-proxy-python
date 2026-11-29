@@ -6,7 +6,7 @@ workgroup = "Network Working Group"
 submissiontype = "IETF"
 keyword = ["RPP", "provisioning", "registry", "preset", "RRI"]
 TocDepth = 4
-date = 2026-11-27
+date = 2026-11-29
 
 [seriesInfo]
 name = "Internet-Draft"
@@ -32,7 +32,7 @@ This document defines a private preset of the RESTful Provisioning Protocol (RPP
 
 This section states the purpose of the preset and the clients and servers it is intended for.
 
-The preset is for clients that provision domain names in a registry that operates the DENIC Registry Robot Interface (RRI) version 5.0 and want every request that the registry cannot hold refused as a broken profile constraint. It applies the profile [DENIC RRI](rri-profile.md) to the DENIC RRI preset, which contains the DENIC RRI extension ([rri-extension](rri-extension.md)) and the extensions it builds on. The DENIC RRI preset stays available without the profile.
+The preset is for clients that provision domain names in a registry that operates the DENIC Registry Robot Interface (RRI) version 5.0 and want every request that the registry cannot hold refused as a broken profile constraint. It applies the profile [DENIC RRI](rri-profile.md) to the DENIC RRI preset, which contains the DENIC RRI extension ([rri-extension](rri-extension.md)) and the extensions it builds on. The profile also constrains the verifications of a contact of the verification extension to the values of the registry. The DENIC RRI preset stays available without the profile.
 
 The preset follows the Preset Specification Format of [@!I-D.wullink-rpp-extension-guidelines].
 
@@ -56,7 +56,7 @@ The terms Profile, Preset, Applicable Profiles, and Profile Binding are used as 
 | Specification | <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/rri/rri-strict-preset.md> |
 Table: Preset Overview
 
-The preset has no extension of its own. It contains the extensions of its base preset, of which the profile requires the DENIC RRI extension.
+The preset has no extension of its own. It contains the extensions of its base preset, of which the profile requires the DENIC RRI extension and the verification extension.
 
 A client signals the preset with each request, as defined in [@!I-D.ietf-rpp-core]:
 
@@ -84,3 +84,4 @@ The preset adds no functionality and no constraints of its own. The security con
 * contain the extensions of the preset de.denic.rpp.preset.rri, which builds on the extensions io.github.pawel-kow.rpp.messages, io.github.pawel-kow.rpp.domain-lock and io.github.pawel-kow.rpp.registry-changes #261
 * contain the extension io.github.pawel-kow.rpp.authinfo through the preset de.denic.rpp.preset.rri #262
 * contain the extension io.github.pawel-kow.rpp.release through the preset de.denic.rpp.preset.rri #263
+* contain the extension io.github.pawel-kow.rpp.verification through the preset de.denic.rpp.preset.rri, whose verifications the profile constrains #264

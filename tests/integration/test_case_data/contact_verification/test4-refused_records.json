@@ -3,7 +3,7 @@
     "smoke"
   ],
   "test_id": "test4-refused_records",
-  "description": "Records that the registry refuses are a client error: a combination it does not allow, and conflicting claims, are 422; a value the definition does not list is 400.",
+  "description": "Records that the registry refuses are a client error: a combination it does not allow, and conflicting claims, are 422; a value outside DENIC's lists, and more than five records, reach the registry under the preset rri (the profile refuses them under rri-strict) and are 400 02005.",
   "steps": [
     {
       "comment": "Creates contact V4 with the evidence idcard and the method reachability for the claim address; expects 422 02306.",
@@ -176,7 +176,7 @@
       }
     },
     {
-      "comment": "Creates contact V4 with an evidence the definition does not list; expects 400 02001.",
+      "comment": "Creates contact V4 with an evidence outside DENIC's lists; the registry refuses it, expects 400 02005.",
       "request": {
         "method": "POST",
         "url": "/contacts",
@@ -246,7 +246,146 @@
       "response": {
         "status": 400,
         "headers": {
-          "RPP-Code": "02001"
+          "RPP-Code": "02005"
+        },
+        "content_type": "application/problem+json",
+        "body": {
+          "type": "urn:ietf:params:rpp:error"
+        }
+      }
+    },
+    {
+      "comment": "Creates contact V4 with six records; the registry refuses them, expects 400 02005.",
+      "request": {
+        "method": "POST",
+        "url": "/contacts",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}",
+          "Content-Type": "{rpp:content-type}"
+        },
+        "body_json": {
+          "@type": "contact",
+          "contactInfo": {
+            "@type": "Card",
+            "version": "2.0",
+            "kind": "individual",
+            "name": {
+              "full": "Erika Mustermann"
+            },
+            "addresses": {
+              "addr": {
+                "components": [
+                  {
+                    "kind": "name",
+                    "value": "Musterweg 12"
+                  },
+                  {
+                    "kind": "locality",
+                    "value": "Frankfurt am Main"
+                  },
+                  {
+                    "kind": "postcode",
+                    "value": "60596"
+                  }
+                ],
+                "countryCode": "DE"
+              }
+            },
+            "emails": {
+              "email": {
+                "address": "erika@example.com"
+              }
+            },
+            "phones": {
+              "voice": {
+                "number": "tel:+49.6912345678"
+              }
+            }
+          },
+          "verifications": [
+            {
+              "@type": "verificationInformation",
+              "claims": [
+                "name"
+              ],
+              "result": "success",
+              "reference": "REF-V4F0-{random_id_10}",
+              "date": "2026-11-12T10:00:00+01:00",
+              "evidence": "idcard",
+              "method": "auth",
+              "trustFramework": "de_denic"
+            },
+            {
+              "@type": "verificationInformation",
+              "claims": [
+                "name"
+              ],
+              "result": "success",
+              "reference": "REF-V4F1-{random_id_10}",
+              "date": "2026-11-12T10:00:00+01:00",
+              "evidence": "idcard",
+              "method": "auth",
+              "trustFramework": "de_denic"
+            },
+            {
+              "@type": "verificationInformation",
+              "claims": [
+                "name"
+              ],
+              "result": "success",
+              "reference": "REF-V4F2-{random_id_10}",
+              "date": "2026-11-12T10:00:00+01:00",
+              "evidence": "idcard",
+              "method": "auth",
+              "trustFramework": "de_denic"
+            },
+            {
+              "@type": "verificationInformation",
+              "claims": [
+                "name"
+              ],
+              "result": "success",
+              "reference": "REF-V4F3-{random_id_10}",
+              "date": "2026-11-12T10:00:00+01:00",
+              "evidence": "idcard",
+              "method": "auth",
+              "trustFramework": "de_denic"
+            },
+            {
+              "@type": "verificationInformation",
+              "claims": [
+                "name"
+              ],
+              "result": "success",
+              "reference": "REF-V4F4-{random_id_10}",
+              "date": "2026-11-12T10:00:00+01:00",
+              "evidence": "idcard",
+              "method": "auth",
+              "trustFramework": "de_denic"
+            },
+            {
+              "@type": "verificationInformation",
+              "claims": [
+                "name"
+              ],
+              "result": "success",
+              "reference": "REF-V4F5-{random_id_10}",
+              "date": "2026-11-12T10:00:00+01:00",
+              "evidence": "idcard",
+              "method": "auth",
+              "trustFramework": "de_denic"
+            }
+          ],
+          "id": "{handle:a:V4}"
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "RPP-Code": "02005"
         },
         "content_type": "application/problem+json",
         "body": {

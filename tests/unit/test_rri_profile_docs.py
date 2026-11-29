@@ -25,7 +25,8 @@ SPEC = ROOT / ".spec"
 DEFINITIONS = Definitions.load(RRI_REGISTRY, EXTENSIONS)
 PROFILE = DEFINITIONS.profiles["rri"]
 EXTENSION_IDS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.domain-lock",
-                 "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release")
+                 "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release",
+                 "io.github.pawel-kow.rpp.verification")
 
 
 def read(name):
@@ -57,12 +58,34 @@ def test_the_schema_in_the_package_is_the_one_of_the_specification():
     assert json.loads(copy.read_text(encoding="utf-8")) == json.loads((SPEC / "rri-profile.schema.json").read_text(encoding="utf-8"))
 
 
+# A violating example names the request definition it is for and, as the next two words of its comment, the constrained definition it
+# breaks (a definition of an extension, such as `ext.verification.verificationInformation.create`, is reached from a request
+# definition by `rpp:extends` or by a reference) and where: `<!-- example violates contact.create <definition> <path> -->`.
+VIOLATES = re.compile(r"<!-- example violates ([\w.]+) ([\w.]+) (\S+) -->\n```json\n(.*?)```", re.DOTALL)
+
+
+def violating_examples():
+    return [(name, constrained, path, json.loads(body)) for name, constrained, path, body in VIOLATES.findall(read("rri-profile.md"))]
+
+
 def test_the_profile_specification_has_a_violating_example_for_each_constrained_definition():
     found = examples(read("rri-profile.md"))
     constrained = {target.split("#/$defs/")[1] for target in PROFILE.schema["rpp:constraints"]}
 
-    assert {name for kind, name, _ in found if kind == "violates"} == constrained
+    assert len(violating_examples()) == len([1 for kind, _, _ in found if kind == "violates"])      # every one is tagged
+    assert {tagged for _, tagged, _, _ in violating_examples()} == constrained
     assert any(kind == "valid" for kind, _, _ in found)
+    assert {"ext.verification.contact.create", "ext.verification.contact.update",
+            "ext.verification.verificationInformation.create"} <= constrained
+
+
+def test_a_violating_example_is_refused_at_the_path_it_states():
+    refusing = scope("rri-strict")
+
+    for name, _, path, example in violating_examples():
+        with pytest.raises(ProfileConstraintViolation) as refused:
+            refusing.validate_request(name, example)
+        assert refused.value.path == path, (name, path)
 
 
 def test_a_valid_example_passes_with_and_without_the_profile_and_a_violating_one_only_without():

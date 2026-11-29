@@ -3,7 +3,7 @@ from typing import Protocol
 from core.model.shared.common import AuthInfo
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
-from extensions.rri.core.model.verification_process import VerificationProcess
+from extensions.verification.core.model.verification_process import VerificationProcess
 
 
 class VerificationProcessGateway(Protocol):
