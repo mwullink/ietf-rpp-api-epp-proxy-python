@@ -50,8 +50,8 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
 - [x] Plan checkpoint (approved)
 - [x] Package, schema copies, registration, RRI part, rri slimmed
 - [x] Configs, deploy template, presets, profile, README, copy_models.sh
-- [~] Tests updated (unit run 22 failed, fixing) and new ones, docs, import-linter contracts
-- [ ] Checks (lint-imports, unit, smoke incl. MTEST reachability, contact_verification + verification_process on rri-mtest), draft PR
+- [x] Tests updated and new ones, docs, import-linter contracts
+- [x] Checks (lint-imports, unit, smoke incl. MTEST reachability, contact_verification + verification_process on rri-mtest), draft PR
 
 ## Findings
 
@@ -70,3 +70,15 @@ Normative: docs/extensions/verification-extension.md, .spec/verification-extensi
 - Approved. `RriMessageKind` keeps EXPIRE and EXPIRE_WARNING only (they move with #265). The recursive domain INFO is used only by the verification
   process (grep: authinfo and the domain INFO use `recursive=False`), so it stays in the verification RRI part; #278 may move it to a shared place.
 - [x] MTEST reachable (domain_availability test3-a_label passed)
+
+## Check results
+
+- `lint-imports`: 45 kept, 0 broken. Unit: 3530 passed. MTEST reachability (`domain_availability` test3-a_label on rri-mtest): passed.
+  Smoke (`pytest -n 4 -m smoke tests/integration`, covers MTEST): 251 passed, 581 skipped, 0 failed.
+- `contact_verification` group on rri-mtest (includes the verification process, test6): 6 passed. test4 now also sends an evidence outside
+  DENIC's list and six records: MTEST answers 400 `02005` for both (no 500).
+- Defect fixed on the way: a PATCH of `/verifications` was checked against `contact.update` without the profiles, so `rri-strict` did not refuse
+  values beyond DENIC's lists on a patch (the request went on and the stored contact was replaced). `contact_patch` now applies the profiles to the
+  stated members (`validate_request_schema(..., member=)`); create and PUT already did.
+- Wire change (accepted): rri: 400 `02005` from the registry for unknown evidence/method/claim/trustFramework and a sixth record (was 400 `02001`
+  at schema validation); rri-strict: 422 `02308`.
