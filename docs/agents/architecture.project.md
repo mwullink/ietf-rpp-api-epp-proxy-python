@@ -661,7 +661,8 @@ TypeSpec (#56). OpenAPI 3.0 cannot express all of them, so the JSON schema is th
 stricter of the two.
 
 Points in the drafts that cannot be implemented or are unclear go to
-[.spec/spec-issues.md](../../.spec/spec-issues.md).
+[.spec/spec-issues-new.md](../../.spec/spec-issues-new.md), see
+[specification.project.md](specification.project.md#spec-issues).
 
 ## Contact forms
 
