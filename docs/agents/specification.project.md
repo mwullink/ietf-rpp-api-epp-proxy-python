@@ -45,7 +45,29 @@ Considerations and Changes History entries. Each proposal is a file per draft un
 (`data-objects.md`, `core.md`, `json.md`, `extension-guidelines.md`). A proposal for a new draft is a file named
 after its topic, with the whole draft text in the shape of the profile, extension or base draft it is. Both are written on the branch of the issue for the
 experimental implementation (see [requirements.md](requirements.md)) and linked from that issue. A problem with the drafts that is not a proposal goes to
-[.spec/spec-issues.md](../../.spec/spec-issues.md).
+the spec issues, see [Spec issues](#spec-issues).
+
+## Spec issues
+
+A problem with the drafts is an entry in one of two files under `.spec/`, a `##` heading per problem (`###` under a
+group), that states the problem with the section numbers of the drafts and, in **Proxy:** lines, what the proxy does:
+
+- [spec-issues-new.md](../../.spec/spec-issues-new.md): entries not yet filed in the repository of a draft. A new
+  problem goes here.
+- [spec-issues-linked.md](../../.spec/spec-issues-linked.md): entries filed upstream. Each ends with a bullet
+  `- **Upstream:** [owner/repo#N](issue URL)`, followed by ` ([comment](comment URL))` when the entry was added to an
+  existing issue as a comment, several links separated by commas.
+
+To file an entry, look for an open issue on the same point in the repository of the draft (`ietf-wg-rpp/draft-ietf-rpp-core`,
+`-data-objects`, `-json`, `SIDN/ietf-rpp-jscontact-profile`, `SIDN/ietf-rpp-extension-guidelines`). If there is one,
+add the entry as a comment, otherwise open an issue. Either way, link the section of the entry and the file, using the
+URL of `spec-issues-linked.md` on `main`, qualify a bare `#N` of this repository as
+`pawel-kow/ietf-rpp-api-epp-proxy-python#N`, and make relative links absolute. Then move the entry to
+`spec-issues-linked.md`, at its place in the order of the original list, with its **Upstream:** line, in a PR.
+
+The issues link to the headings of `spec-issues-linked.md`, so a heading there is not renamed and an entry is not moved
+out of it. A change to the behaviour of the proxy updates the entry in place; a new point on a filed entry is a new
+comment on its issue. A link between the two files names the file (`spec-issues-new.md#heading`).
 
 ## Authoring syntax
 

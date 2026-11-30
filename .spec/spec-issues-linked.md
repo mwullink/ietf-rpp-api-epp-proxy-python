@@ -1,7 +1,9 @@
-# Spec issues
+# Spec issues: filed upstream
 
-Points in the RPP drafts that could not be implemented, or where the intended behaviour is unclear.
-Each entry says what the proxy does today.
+Points in the RPP drafts that could not be implemented, or where the intended behaviour is unclear, and that are filed
+in the repository of the draft. Each entry says what the proxy does today, and its **Upstream:** line names the issue
+or the comment. The issues link to the headings of this file, so a heading is not renamed and an entry is not moved
+out of this file. Entries not yet filed are in [spec-issues-new.md](spec-issues-new.md).
 
 ## Phone numbers
 
@@ -9,6 +11,7 @@ Each entry says what the proxy does today.
 - **Proxy:** follows the profile, anything else is a 400. `;ext=` maps to EPP `x`. The tests based on json §8.2 use the profile form.
 - A registry may hold numbers in another format: DENIC RRI gives the phone and fax numbers of a RegAcc in E.123 (`\+[/\-\.\s0-9x]{1,254}`, [rri-5.0-reference.md](../docs/rri/rri-5.0-reference.md) §3.6), without the `.` after the country code. The profile's format applies to what a server returns as well, and says nothing of a number that a server reads from such a registry.
 - **Proxy (RRI):** an organisation read takes the digits before the first separator as the country code, and leaves out a number that does not give an rpp-telephone-uri.
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#29](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/29) ([comment](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/29#issuecomment-7291991268))
 
 ## Phone key and features
 
@@ -17,6 +20,7 @@ Each entry says what the proxy does today.
 - §4.1.8 says `features` "MUST contain only the "voice" or "fax" keys", which can mean those two keys are allowed together, or exactly one of them. If both are allowed, the meaning of the map key is open: does `voice` with `{"voice": true, "fax": true}` also count as the preferred fax number, and which entry wins if a `fax` key exists too?
 - Suggested text for §4.1.8: "The "features" member MUST contain exactly one key, and that key MUST match the predefined key of the map entry."
 - **Proxy:** a key and features that disagree are a 400. Both features on one number are a 501 (`02102`). EPP could hold such a number as both `voice` and `fax`, but it would read back as two entries, so the round trip would not keep what the client sent.
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#30](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/30) ([comment](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/30#issuecomment-7291991887))
 
 ## Localization language
 
@@ -24,6 +28,7 @@ Each entry says what the proxy does today.
 - **Proxy:** accepts `language` and any tag and stores neither. A read uses the key `und`, and returns only the members that differ from the internationalized form.
 - EPP needs a complete `loc`, so a partial localization inherits the rest and reads back without it.
 - A read of a contact with only a `loc` form has no internationalized form, only `localizations`, which the profile does not foresee.
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#31](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/31) ([comment](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/31#issuecomment-7291992831))
 
 ## Localized and additional entries the EPP mapping cannot hold
 
@@ -31,17 +36,20 @@ Each entry says what the proxy does today.
 - **Proxy:** 501 (`02102`), as for `links` and more than 3 street lines. More than one localization is a 501 too. The profile only says to reject it, without a result code.
 - Profile §4.1.10 defines additional keys (`-1`, `-2`) for `emails` and `phones` only. A registry may hold several URLs, as DENIC RRI does for a RegAcc (`regacc:url`, 0 to n in the XSD, 0 to 1 in its documentation).
 - **Proxy (RRI):** an organisation read keeps the first URL as the link `url`. The Card profile defines no key for a further link (`RecordLink` allows `url` and `contact-uri` only, and §4.1.10 has no `url-1`), so further URLs are left out, and logged by the name of the field.
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#32](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/32) ([comment](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/32#issuecomment-7291993532))
 
 ## Card in the JSON draft
 
 - json §6.2.9 still has `addresses[*].full` and open `features`, and does not reference the profile. It should follow profile -02.
 - **Proxy:** follows the profile.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#173](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/173) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/173#issuecomment-7291994030))
 
 ## Individual contact with an organisation
 
 - The contact example (json §8.2.2) is `kind: individual` with `organizations`. EPP has one `postalInfo` with `name` and `org`, but no kind, so the kind cannot survive a round trip through an EPP backend.
 - **Proxy:** 501 (`02102`). The draft example is tested as such in `draft_contact/test2`, and without `organizations` in `test3`.
 - A read derives `kind` from the organisation, so a PATCH that removes the organisation would leave `kind: org` without one, which a create refuses. Unless the patch names `/contactInfo/kind` or replaces `/contactInfo`, the kind of the patched contact is derived again from its end state (`org` with an organisation, `individual` without), so `remove /contactInfo/organizations/org` and `add /contactInfo/organizations` need no `kind` operation. A PUT follows create: `kind: org` without an organisation is 400 (`02001`).
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#34](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/34) ([comment](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/34#issuecomment-7291994600))
 
 ## Length of contact fields
 
@@ -49,16 +57,19 @@ Each entry says what the proxy does today.
 - Should length be limited at all, or left to server policy? Should the EPP Compatibility Profile state the RFC 5733 limits, so the schema can enforce them?
 - If it is server policy, which result code does a value over the limit get, and may a client discover the limit? May a server shorten a value, or must it reject it?
 - **Proxy:** does not check these lengths. The test backend cuts the value and answers `1000` (pawel-kow/epp#21), so a 300-character `name.full` is a 201 and reads back as 255. A correct EPP server would reject it.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#43](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/43) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/43#issuecomment-7291995190))
 
 ## Contact labels
 
 - `contacts[].label` is an open string. EPP has `admin`, `billing` and `tech`. Are the values registered anywhere, or are they profile-defined?
 - **Proxy:** other labels are 501 (`02102`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#227](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/227)
 
 ## `match` on nested objects
 
 - json §5.2.1 says the server MUST NOT match nested data structures, but its example matches `{"label": "tech", "object": {"@type": "contact", "id": "REG-200"}}`.
 - **Proxy:** follows the example, EPP needs the role and the id to remove a contact.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#175](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/175)
 
 ## Case sensitivity of names and identifiers
 
@@ -66,11 +77,13 @@ Each entry says what the proxy does today.
 - The Identifier (data-objects §7.1) and the Client Identifier (§7.2) refer to RFC 5730 §2.8 and `clIDType`, which say nothing about case either. EPP servers differ: the test server reads host names and contact ids back in upper case (`NS1.EXAMPLE.NET`, `FO-0E6F867C-0UF1` for `fo-0e6f867c-0uf1`), others keep the case the client sent.
 - Open questions: does a `match` compare an FQDN, an Identifier or a Client Identifier by the rules of its data type? Are identifiers case-sensitive, case-insensitive, or server policy, and if policy, how does a client find out? Must a server read back an identifier in the case it was created with?
 - **Proxy:** where it applies a patch to the object it read, a `match` compares `hostName` in `/nameservers` and the contact `id` in `/contacts` without regard to case (#234), and every other value exactly. A PUT and the difference it sends to EPP compare host names and contact ids without regard to case, and the sponsor's login id with the `clID` too. A read passes on the case the registry returns.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#228](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/228)
 
 ## JSON Patch without a read
 
 - §5.2.2 requires an error when no element matches, and step 6 validates the resulting object. A proxy that translates operations to EPP add/rem/chg has no resulting object. Result codes for patch failures are not defined either (no match, ambiguous match, create-only path).
 - **Proxy:** no check before EPP. Non-patchable paths are 400 (`02001`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#212](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/212) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/212#issuecomment-7291997764))
 
 ## JSON Patch operations that need a read before the write
 
@@ -117,12 +130,15 @@ EPP `rem` needs role and id, so the proxy reads the domain and expands the match
 
 Example 3, no atomicity. Client A sends example 1. Between the `info` and the `update`, client B adds `ns4.example.net`. The `update` is built from the old state and still succeeds, so `ns4.example.net` stays, and the result is not what A's patch would give when applied to the object (§5.2.2 step 6). If B had removed `ns2.example.net` instead, the `rem` would fail with 2303 and A would see an error for a patch that was valid when it was sent.
 
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#212](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/212) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/212#issuecomment-7291998252))
+
 ## Status in JSON Patch
 
 - `status` has cardinality 1+ (data-objects §13.2) and Figure 3 of json §5.2.2 rejects `remove` of such a property, as step 6 rejects `replace` with an empty array. But the client owns only the client statuses, and the registry sets `ok` when none is left, so the resulting object is valid. A full update can clear them (core §16.8), so a client expects a patch to be able to.
 - A `replace` of `/status` holds the whole array, but a client cannot set or remove server statuses. The draft does not say whether a server status left out of the value is an error, ignored, or has to be repeated.
 - Should the EPP Compatibility Profile say that a patch of `status` covers only the statuses a client owns?
 - **Proxy:** a patch of `/status` applies as if the object had no server statuses, on hosts, domains and contacts. `remove /status` and `replace /status []` clear the client statuses (a deviation from Figure 3), and server statuses are left alone. A value that names a server status is 400 (`02001`), even if the object has it, and a `match` that names one finds no element (422, `02308`). `ok` is the exception, it stays visible because the draft's example in §5.3.1 replaces it.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#209](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/209) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/209#issuecomment-7291998784))
 
 ## `ok` in the partial update example
 
@@ -130,6 +146,7 @@ Example 3, no atomicity. Client A sends example 1. Between the `info` and the `u
 - `ok` also cannot be combined with other statuses (§9.3.4, §9.4.4), so adding a client status is enough: the registry drops `ok` by itself. The `match` makes the patch fail on an object that has any other status instead of `ok`, although the client only wants to add its own status.
 - Suggested: change the example to an `add` of `clientUpdateProhibited` on `/status`. If matching `ok` is meant to stay allowed, the draft should state it as an exception to §9.3.1.
 - **Proxy:** follows the example, `ok` is the one server status a patch can see. The `replace` only adds the client status, and `ok` is left to the registry.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#176](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/176)
 
 ## EPP operations that RPP PATCH cannot express without a read by the client
 
@@ -188,28 +205,34 @@ If it is already one, EPP rejects the whole update (RFC 5731, result code 2306),
 
 The "ensure gone" case is the same with `remove` and `match`, and EPP answers 2303. To avoid the error the client has to read the domain first, and then send the patch only if it is needed.
 
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#99](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/99) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/99#issuecomment-7291999925))
+
 ## Delete response
 
 - Core §16.7 and json §8.1.6 show a 200 with a body, the OpenAPI says "output cardinality 0-1", and `domainName.read` requires `provMetadata` and `status`. EPP delete returns no object data.
 - **Proxy:** 200 with an empty body.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#193](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/193)
 
 ## Pending operations and 202
 
 - No operation defines a 202. Table 8 allows any 2xx for `x1yzz`, Table 10 says 200, Table 9 lists only `x1000`.
 - **Proxy:** 200 with `01001`.
 - A create or update that succeeded but could not be read back has no defined response (#23). **Proxy:** 202 without a body.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#166](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/166) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/166#issuecomment-7292001022))
 
 ## Problem Details
 
 - Core §9 says the document MUST contain `errors`, but lists it as optional. `status` must reflect the HTTP status, but is not in the field list.
 - The error object `type` SHOULD be a URI identifying the error type, and no URIs are defined.
 - **Proxy:** always sends `status` and one `errors` entry whose `type` is `urn:ietf:params:rpp:error`.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#155](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/155) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/155#issuecomment-7292001528)), [ietf-wg-rpp/draft-ietf-rpp-core#156](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/156) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/156#issuecomment-7292002102))
 
 ## Headers on rejected requests
 
 - `RPP-Cltrid` MUST be echoed, and the OpenAPI marks it required on all responses, including the 400 for a missing `RPP-Cltrid`.
 - `RPP-Svtrid` MUST be in every response. A request rejected before reaching the backend has no EPP svTRID.
 - **Proxy:** omits `RPP-Cltrid` when the client did not send it, and generates a UUID for `RPP-Svtrid`.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#190](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/190) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/190#issuecomment-7292002589))
 
 ## Repeated `RPP-Cltrid`
 
@@ -218,11 +241,13 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Is an error the intended answer to a duplicate, or should the server replay the first response? If an error, which status and result code? A client mistake suggests 4xx, for example 409, rather than 500.
 - Must a duplicate with a different body be treated differently from a true retry? How long must the server remember a value, and is the scope per client?
 - **Proxy:** passes the EPP answer on, so a repeated value is 500 (`02400`) on the test backend (`host_availability/test6`). It detects no duplicates itself (#43).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#194](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/194)
 
 ## `authdata` in read responses
 
 - json §6.2.7 says `authdata` MAY be omitted from read responses, but `authInfo.read` requires it.
 - **Proxy:** returns `authInfo` only when the registry returned a password, and only when the request includes it, see "Visibility and `includeElements`".
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#145](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/145) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/145#issuecomment-7292003766))
 
 ## Visibility and `includeElements`
 
@@ -231,16 +256,19 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Open question: is this what the draft intends? If Visibility should not affect input, the draft has to say what a full update does with an `onDemand` element the client did not read.
 - Core §16.1.7 repeats an operation parameter once per value ("An operation parameter with a cardinality of 0+ or 1+ MUST be repeated"), while data-objects §2.7.3 defines `includeElements` with cardinality 0-1 as "a comma-separated list", and the OpenAPI follows that (one string, `explode: false`).
 - **Proxy:** follows core: one Identifier per repeated `includeElements` (`?includeElements=authInfo&includeElements=status`). A value with a comma is one Identifier that no object has, so it is a 400 (`02001`), as is any Identifier that is not a top-level data element of the object (§2.7.3). The OpenAPI is left as generated.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#127](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/127) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/127#issuecomment-7292004595))
 
 ## Undeclared properties
 
 - json §4.9.1 requires schemas to be enriched with `unevaluatedProperties: false` before validation. The generated schemas and OpenAPI do not contain it.
 - **Proxy:** `rpp_models` rejects undeclared properties with a 400.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#177](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/177)
 
 ## `authInfo` on create
 
 - `authInfo` is optional in `domainName.create`, but EPP requires it, and the backend answers `2003` (400).
 - **Proxy:** passes that through. Should the EPP Compatibility Profile make it required?
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#226](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/226) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/226#issuecomment-7292005562))
 
 ## Domain `dns` and EPP
 
@@ -248,17 +276,20 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - **Proxy:** on create, `ns` records and their glue are `ns.hostAttr`, `ds` and `dnskey` records are secDNS. `ns`, `ds` and `dnskey` must be owned by the domain, and `a` and `aaaa` by a nameserver given in the same request. Whether a nameserver outside the domain may have addresses is left to the registry: a read shows what the registry stores, so the proxy accepts the same records as input, on create, PUT and PATCH. Other records, and `ds` or `dnskey` below the domain, are 501 (`02102`). A read returns `ns.hostAttr` as `dns` and `ns.hostObj` as `nameservers`.
 - A registry can store `hostAttr` as host objects, as the test backend does. The create then reads back as `nameservers`, and the glue is at `GET /hosts/{name}`.
 - **Proxy:** a host is the same in both forms, whatever the case, so a PATCH or PUT with `ns` records of the hosts the domain has as host objects (and the reverse) changes nothing, which is what a repeated PUT does on such a registry. The addresses of a host object live on the host and cannot be compared, so a `hostAttr` with addresses over a host object (or the reverse) is a `rem` and an `add`. Current host attributes against wanted host objects are swapped whole when the set of names differs, or when any current host attribute has an address, all removed and all added, because EPP takes one form or the other and a registry that shows attributes stores them. The reverse, current host objects and wanted records with a partial overlap, only removes and adds the names that differ, because a registry that stores attributes as objects would refuse to add again a host that is still associated. A PUT that gives the delegation as records therefore needs a host with its own addresses to be an exact repeat, or the glue is sent again each time.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#58](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/58) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/58#issuecomment-7292006131))
 
 ## DNSSEC with `nameservers`
 
 - Data-objects §11.2 forbids `nameservers` together with DNS Data entries, without excepting `ds` and `dnskey`. Read literally, a domain delegated through host objects cannot have DNSSEC, and a client has to give its delegation as `ns` records. Should the rule be limited to `ns`, `a` and `aaaa`?
 - **Proxy:** a create with `nameservers` and any `dns` record is a 400, while PATCH and PUT reject only `ns` records and their glue (`a`, `aaaa`) with `nameservers`. A read of such a domain returns both, because it would otherwise lose data, and a full replacement of an existing object has to be able to express what a read returns. A PUT that omits `dns` removes the DNSSEC data, so a domain with host objects and a DS has to be sent with both. A glue record (`a`, `aaaa`) counts as an `ns` record here, so `nameservers` with glue is a 400 as well.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#58](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/58) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/58#issuecomment-7292006766))
 
 ## `ds` with `dnskey`
 
 - Data-objects §9.9.1 has a TBC on `keyData` inside `dsData`, and §9.11 lets a client send both record types. RFC 5910 has a DS and a key data interface, and a server uses one.
 - **Proxy:** both in one request are 501 (`02102`). A read leaves out a `keyData` nested in a `dsData`.
 - A server using the DS interface can refuse `dnskey` (2306, as the test backend does), or derive a `ds` from it. The client then reads back another record type than it sent.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#225](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/225) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/225#issuecomment-7292007331))
 
 ## IDN
 
@@ -267,11 +298,13 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - The extension adds nothing to check, so core's availability example with `uName` and `lgr` cannot be expressed in EPP.
 - draft-obispo-epp-idn-04 asks for 2005 when `uname` does not map to the name. The test backend answers 2306.
 - **Proxy:** `lgr` is the IDN table through the configured map `rpp_idn_lgr_tables` (LGR name to table id, one to one), `uName` is `idn:uname`. On create, an `lgr` not in the map, or a `uName` without `lgr`, is a 400 (`02001`). An `xn--` name without `lgr` goes to the server, which may refuse it. A server that does not offer the extension gives 501 (`02103`). A read gives `uName` and `lgr` from the Info reply, and leaves both out, with a warning in the log, when the table is not in the map. PUT and PATCH cannot change them (`domainName.update`). Availability with `uName` or `lgr` is 501 (`02102`), and an A-label alone is checked as any name.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#229](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/229)
 
 ## Disclose
 
 - The Disclose Object is TBD in data-objects §9.13, and `disclose.read` has only `@type`.
 - **Proxy:** 501 (`02102`) (#59).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#141](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/141) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/141#issuecomment-7292008382))
 
 ## Host DNS records
 
@@ -281,6 +314,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Suggested: allow only one form for the records of a host, preferably `@`, which also survives a rename. Otherwise the draft should say whether a server normalizes the name, and which name applies in a patch that renames the host.
 - **Proxy:** a patch that renames the host and changes records in one request takes `@` or the old name, and a record under the new name answers 501 (`02102`). A read emits both forms, as the examples do.
 - **Proxy:** follows the examples. An `ns` record is accepted only as the self-reference (`@` with the host as `nsdname`), and A and AAAA records must name the host itself (`@` or its name), anything else is 501 (`02102`). A read always emits the `ns` record, plus A and AAAA records when the host has addresses.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#230](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/230)
 
 ### The own `ns` record of a host
 
@@ -290,17 +324,20 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
   - A create or PUT without it is a 400 (`02001`), also with no `dns` at all, so `{"@type": "host", "hostName": "..."}` is rejected. A PUT that renames the host gives it with the new name. The checks of the rest of the request come first, so a request that is 501 for another reason stays a 501.
   - A patch that leaves a host without it is a 501 (`02102`): `remove` with a `match` that hits it, `remove` or `replace` of the whole `/dns/records`, `remove` or `replace` of `/dns`. A client clears the addresses by removing the `a` and `aaaa` records. Removing it and adding it back in one patch is allowed, as only the end state counts (§5.2.2 step 6).
   - `add` of it is dropped without a read. A patch with nothing else becomes an empty EPP update, and the backend answers `2003` (400), as for an empty patch.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#231](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/231)
 
 ## Data the EPP Compatibility Profile cannot hold
 
 - The host create example (json §8.3.2) has `dns.controls.ttl`, which core EPP has no element for (RFC 9803 adds one), and the data-objects draft does not limit `controls` in the EPP Compatibility Profile. An example the profile cannot carry leaves open what a server should do: reject it, ignore it, or apply a default. Should the profile forbid `controls`, and with which result code?
 - **Proxy:** `ttl` is 501 (`02103`), because the proxy does not implement RFC 9803, on hosts and domains, so the §8.3.2 example answers 501 as written (`draft_host/test2`). `maxSigLifetime` is 501 (`02102`), and a read leaves out the secDNS `maxSigLife`. Nothing is dropped silently.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#232](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/232)
 
 ## `status` on host create
 
 - `status` is read-write on a host, and `host.create` accepts `clientDeleteProhibited` and `clientUpdateProhibited`. EPP `<host:create>` has no status element, so honouring it takes a create and an update, which is not atomic. Should the EPP Compatibility Profile exclude `status` from create?
 - The same applies to domain create.
 - **Proxy:** 501 (`02102`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#233](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/233)
 
 ## Full update of a domain
 
@@ -309,6 +346,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Json §4.4 requires a server to reject a data element that is not allowed in a request, and `status` accepts only client statuses (`domainStatus.create`).
 - **Proxy:** a PUT with a member outside `domainName.update` (`name`, `provMetadata`, `expiryDate`, `subordinateHosts`, `uName`, `lgr`, `processes`) is a 400 (`02001`), and so is `ok` or another server status in `status`, unlike a PATCH, which accepts `ok` (see the `ok` entry). `status` is a set: client statuses not listed are removed (an omitted `status` removes them all), a changed reason is a remove and an add, and server statuses stay. The path name is the only identity. The registry sets `ok` when no status is left. A `due` date has no place in EPP and is 501 (`02102`), on a PUT and a PATCH. A domain read now carries the status `reason` when the registry gives one (the test backend does not), so a PUT or PATCH with the same reason changes nothing and one without it drops it. A member the schema does not declare is a 400 at any depth.
 - A full update has no EPP command, so the proxy reads the domain, takes the difference and sends one update, as for a PATCH that needs the current state. The read and the update are not atomic. The `dns` and `nameservers` checks of a create apply (`ttl` 501, `ds` with `dnskey` 501), except as in "DNSSEC with `nameservers`". They apply to the request as it is, also where it repeats what the domain has.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#144](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/144) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/144#issuecomment-7292011699))
 
 ## Full update of a contact
 
@@ -321,17 +359,20 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Statuses are as for domains: a set of the client statuses, compared by label, a changed reason is a remove and an add, `due` is 501, a server status is 400. The registry's `ok` is not a client status. A member outside `contact.update` (`id`, `provMetadata`, `processes`) is 400 (`02001`), at any depth.
 - A PATCH of `status` and `authInfo`, and an `add` or `replace` of the voice or fax phone or of the email (an entry, or its `number` or `address`), is sent without a read: EPP holds one value each, which `chg` sets. Such an operation is checked as the same entry in a full update. A `replace` of a phone or email the contact does not have therefore sets it, where RFC 6902 asks for an error. Removing one, and every other operation on `contactInfo`, reads the contact first, applies the patch to it, and sends the difference in one update, so that removing what is not there stays a 422. The read and the update are not atomic. No element matches is 422 (`02308`) only on the read path, see the entry "JSON Patch operations that need a read before the write": a direct operation, such as the removal of a status the contact does not have, is sent, and the test backend accepts it. Two operations on one status label are not sent together, as their order would be lost, so they take the read path.
 - A PUT that changes nothing is a 200 with the current contact and no EPP update, and 403 (`02201`) for a client that is not the sponsor, as for domains.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#234](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/234)
 
 ## Host transfer
 
 - Data-objects §13.4 gives the host a Transfer Process and the OpenAPI has the operations. RFC 5732 defines no host transfer: subordinate hosts move with their domain, and data-objects §11.4.2 disallows anything that breaks that relationship.
 - **Proxy:** 501 (`02101`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#235](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/235)
 
 ## Full update without a change
 
 - A host update must provide at least one change (data-objects §13.3.4), but a PUT repeating the stored state is a valid full update (core §16.8) and PUT is idempotent in HTTP.
 - Data-objects §11.3.4 has the same "at least one change" rule for domains, while core §16.8 requires a 200 with the object.
 - **Proxy:** a domain, contact or host PUT that changes nothing is a 200 with the current object and no EPP update, as is a PATCH that changes nothing, unless the client is not the sponsor (the `clID` of the read differs from the session's): then it is 403 (`02201`), because no EPP command runs to refuse it. The login id is assumed to equal the `clID` of the object, compared without regard to case.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#236](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/236)
 
 ## Transfer process
 
@@ -350,6 +391,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - The OpenAPI declares no 501 on the transfer operations, which the proxy answers for list, `/{processId}`, push, `gainingClientId` and `reason`.
 - `RPP-Authorization` can accompany query, cancel, approve and reject too. RFC 5730 §2.9.3.4 says authorization information MUST be provided to complete a transfer command, and RFC 5733 §3.2.4 gives `contact:authInfo` for every `op` without saying a server ignores it on any of them.
 - **Proxy:** forwards it on every operation. EPP has a place for it, so nothing is dropped, and refusing it would change the domain wire.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#195](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/195), [ietf-wg-rpp/draft-ietf-rpp-json#146](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/146) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/146#issuecomment-7292015235))
 
 ## Renew process
 
@@ -369,6 +411,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - **Proxy:** checks the schema's `format` (#233) and the RFC 3339 §5.6 form itself, with `T` and `Z` in either case. A leap second (`:60`) is a 400.
 - EPP has no process list or process ids.
 - **Proxy:** `GET .../renewProcesses` is 501 (`02101`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#196](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/196)
 
 ## Restore process
 
@@ -387,17 +430,20 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - EPP has no restore query. The RGP statuses of a domain Info (RFC 3915 §4.1.2) cannot tell a restored domain from one that was never deleted.
 - **Proxy:** `GET .../restoreProcesses/latest` reads the domain: `pendingRestore` is `pendingRestore`, `pendingDelete` is `rgpPendingDelete`, and anything else is 404 (`02303`), so `restored` is never read.
 - **Proxy:** the proxy logs in with `urn:ietf:params:xml:ns:rgp-1.0` when the server offers it. Without it every restore operation is 501 (`02103`). The RGP statuses are not yet part of the domain's `status` (#105).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#197](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/197)
 
 ## Authorisation information with an expiry date or issued by the registry
 
 - The Authorisation Information Object (data-objects §9.12) is a method and a value. It has no expiry date, while a registry may limit its lifetime and let the sponsor choose it: DENIC RRI's AuthInfo1 takes an expiry date (`YYYYMMDD`, [rri-5.0-reference.md](../docs/rri/rri-5.0-reference.md) §6.15), and the domain INFO shows it. The drafts give no place to set or read it.
 - A registry may issue authorisation information itself, on request of any registrar, and deliver it to the registrants outside the protocol: DENIC RRI CREATE-AUTHINFO2 (§6.17). The drafts define no operation for it.
 - **Proxy (#250, #262):** two Process Objects of the `io.github.pawel-kow.rpp.authinfo` extension on the domain, `authInfoProcess` (create with `authInfo` and an optional `expiryDate`, read of the expiry date, delete) and `authInfoIssueProcess` (create only, by any client). The domain `authInfo` stays, with the registry's default lifetime, and is the same AuthInfo1 as the `authInfoProcess`.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#237](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/237)
 
 ## Process reference without a Process ID
 
 - Data-objects §9.16 makes each data element of the Processes Object an aggregation of a Process Object, and json's process references require `processId`. Core §16.1.4 lets a server assign no Process ID and expose a process at `latest` only. Such a server cannot list its processes in a Processes Object, and core §16.1.4 asks a 200 only of a server that exposes no process resource, without saying what a server answers that exposes one at `latest` only.
 - **Proxy:** a process exposed at `latest` only is created with a 200 without `Location`, as for restore, and the Processes Object is not returned. The references of the processes of `io.github.pawel-kow.rpp.authinfo`, `io.github.pawel-kow.rpp.release` and `io.github.pawel-kow.rpp.verification` require `processId` as the base ones do.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#238](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/238)
 
 ## Verification of contact information
 
@@ -410,12 +456,14 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
   `verificationProcess` of the domain name with the deadlines and the blocks of the holders. The DENIC RRI profile
   constrains the values to DENIC's lists and the number to five. A full update follows the entry "Full update of a member an extension adds": under a preset without the
   extension the stored blocks are kept.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#239](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/239)
 
 ## Release of a domain name to the registry
 
 - A registry may let the sponsor return a domain name to the registry, which administers it until another registrar takes it over, keeping or replacing its name servers: DENIC RRI TRANSIT ([rri-5.0-reference.md](../docs/rri/rri-5.0-reference.md) §6.12). The drafts define no operation for it: a push transfer (data-objects §2.7.7) designates a gaining client, and the Delete takes no input (core §16.1.4).
 - A process after which the requesting client is no longer the sponsor has no client that can read it, so core §16.1.4 only fits as a create with 200 and no process resource.
 - **Proxy (RRI, #252, #263):** a Process Object of the `io.github.pawel-kow.rpp.release` extension on the domain, `releaseProcess` (create only, sponsor only, name servers kept), served by TRANSIT. `de.denic.rpp.rri` adds the optional `keepNameservers` (default keep) to it.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#240](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/240)
 
 ## A Process Object that the server starts
 
@@ -429,6 +477,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - **Proxy (RRI, #251, #264):** `verificationProcess` of `io.github.pawel-kow.rpp.verification` has only a Read, at `latest`. It exists while the registry states a
   verification deadline, otherwise 404. Another client reads it with `RPP-Authorization` only, without the holder handles
   and with claims and result only (the registry's own visibility); without it, 403.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#241](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/241)
 
 ## Sponsor of a deleted domain
 
@@ -437,6 +486,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
   does not disclose.
 - **Proxy:** such a domain reads with what RRI shows (`name`, status `pendingDelete`, `upDate`) and `spClientId`
   `unknown`, a placeholder, until RPP lets a read leave the sponsor out.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#242](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/242)
 
 ## Organisation read from registrar data
 
@@ -444,6 +494,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - Data-objects §9.2 requires `provMetadata.spClientId`. A RegAcc maintains its own profile, in the registry's web interface, so no client sponsors it in the sense of §9.2.
 - `parent` (data-objects §14.2) is an aggregation, but nothing says whether it must name an organisation the server can read. The member account of a RegAcc (`memberacc`) groups RegAccs and is not one, so regacc INFO may not find it.
 - **Proxy (RRI):** `spClientId` is the RegAccId itself, `status` and the status of the role `registrar` are `ok`, and `parent` is the MemberAccId, unless it equals the RegAccId. Its read may be 404.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#243](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/243)
 
 ## Discovery
 
@@ -455,6 +506,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - `links` is omitted because the proxy has no such documents. Data-objects §17.2 only says a server SHOULD provide privacy-policy and terms-of-service links.
 - The 400 without `RPP-Cltrid` follows core §6.1 and the OpenAPI, but sits awkwardly with data-objects §17.3.1 ("Input: (None)") and an anonymous read.
 - **Proxy:** answers 200 from configuration, constants and the backend's profile, without EPP: `versions` (`1.0`), `environment`, `tlds`, `profiles` (`epp-compatibility`), `objects` and `datetime`. `objects` holds the data objects of the backend (`domainName`, `host` and `contact` on EPP, `domainName`, `contact` and `organisation` on RRI), `message` on EPP, RRI and SQLite, read as covered by the description of `Objects`, and the data objects of the extensions offered (`requestContact`). `extensions` lists the extensions of the offered presets. It omits `links`, `idnLgr` and `notices`, and sends no `Cache-Control`. The media type is not negotiated (#41): `version` is ignored and `Accept` is not checked. Configuration that is missing or of the wrong shape, or a base URL that is not `https`, is 500 (`02400`) (#38).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#244](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/244)
 
 ## Messages
 
@@ -472,45 +524,53 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 - **Proxy:** `Content-Language` is the `lang` of the EPP `msg`, `en` when the attribute is absent (the EPP default), and omitted when there is no `msg` or the value is no language tag. A message id that XML 1.0 cannot hold (a control character other than tab, line feed and carriage return, a lone surrogate, U+FFFE or U+FFFF) is 400 (`02005`) on GET and DELETE, before anything reaches EPP. A line feed in the path id (`%0A`, also `/hosts/a%0Ab`) is a framework-level 500 before the handler (#98), so a message whose id has a line feed can be read but not acknowledged. An id sent by the server is logged with `%r`, so it cannot add a log line. Comments in an EPP reply are removed before typed parsing, and a reply that is not well-formed (`<msg>a & b</msg>`, trailing junk) fails typed parsing on every operation, where lxml's `recover` repaired it before. For messages that is the notice path.
 - Only the server creates messages (data-objects §15.3.1), and EPP has no command for it.
 - **Proxy:** `POST /messages` is 501 (`02101`), after the body is validated, so the json §8.6.1 example answers 501 (`draft_message/test1`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#163](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/163) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/163#issuecomment-7292022991))
 
 ## Identifier length and syntax
 
 - Data-objects §7.1 says identifiers have "a specified minimum length, a specified maximum length" but gives neither. Json §6.1.1 prescribes RFC 5730 `roidType`, `^(\w|_){1,8}-\w{1,}$`, at most 89 characters. A contact id is a `clIDType` in EPP (RFC 5730 §2.8, 3 to 16 characters), and a DENIC handle (`DENIC-1000022-EXAMPLE`, up to 32) has a second hyphen, which `roidType` does not allow. Neither fits the json rule.
 - Should the EPP Compatibility Profile say that a contact `id` is a `clIDType`, and leave other ids to server policy?
 - **Proxy:** puts no constraint on `id` and passes it on, so the registry refuses an id it does not take (`limits_contact/test1` to `test4`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#147](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/147) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/147#issuecomment-7292023573))
 
 ## Limits of associations and status lists
 
 - Data-objects gives no minimum or maximum for `nameservers`, `contacts` per label ("MAY be restricted by server policy"), holders, `dns.records` per type, or `status`, and does not say whether a status label given twice is one status or an error. EPP itself has none: servers set them (13 nameservers and 13 addresses a host on the EPP test server, 5 contacts a role; 2 to 13 name servers, 1 to 5 address records, 0 to 20 DNSKEY, 1 to 5 holders on DENIC).
 - Which result code does a count over the limit get? It is a parameter value policy error (`2306`, 422) in EPP terms, but nothing says so.
 - **Proxy:** passes counts on, except holders beyond `max_registrants`, which are 501 (`02102`) before anything is sent. `limits_domain/test15` expects 4xx for that, as for a limit of the registry.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#43](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/43) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/43#issuecomment-7292024157))
 
 ## DNS record values
 
 - Data-objects §9.9.1 names the `rdata` members of `ns`, `a`, `aaaa`, `ds` and `dnskey`, but not their ranges: `keyTag` 0 to 65535, `algorithm` and `digestType` 0 to 255, the digest length a digest type implies, `flags`, `protocol`. A server may take `mx` as a parent-side record (DENIC does), and the drafts have no `rdata` structure for it.
 - `dnsControls` `ttl` and `maxSigLifetime` have a minimum of 1 and no maximum (RFC 5910 `maxSigLife` is an int).
 - **Proxy:** `mx` is `preference` and `exchange`. Other values are passed on, so the registry decides (`limits_domain/test33` to `test38`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#150](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/150) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/150#issuecomment-7292024998))
 
 ## `authdata` length and characters
 
 - Data-objects §9.12 gives `authdata` no length or character set for `method: authinfo`, and the registry of methods the constraint of `method` refers to does not exist yet. The EPP test server takes 6 to 16 characters with an upper case letter and a digit, DENIC 8 to 16 characters without `I O l o 0 1`.
 - **Proxy:** checks the DENIC character set for RRI (422 `02306`, gap Q4) and passes anything else on (`limits_domain/test39` to `test45`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#226](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/226) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/226#issuecomment-7292025672))
 
 ## Restore report statements
 
 - Json §8 allows one or two statements in a restore report. RFC 3915 needs exactly two, which the EPP Compatibility Profile does not say.
 - **Proxy:** one statement is 400 (`02001`) (`domain_restore/test9`).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#75](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/75) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/75#issuecomment-7292026164))
 
 ## Size of a request
 
 - No draft limits the size of a request or names the result code for one that is too large. DENIC refuses an RRI message over 64 KiB.
 - **Proxy:** no limit of its own.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#198](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/198)
 
 ## Result code of a value over a limit
 
 - Data-objects §2.1 says type violations "MUST be treated as errors", without a code. EPP answers 2004 (range), 2005 (syntax) or 2306 (policy) for the same kind of value, depending on the server. Core Table 9 lists `02306` (422) but not `02004` or `02005`, which fall to 400 by class (Table 10). So a name one character too long is 400 on one server and 422 on another.
 - A server that cannot announce its limits (discovery has no member for them) leaves the client to learn each by failing.
 - **Proxy:** passes the registry's code on. An RRI refusal by its XSD (`83000000004`) or with a class-5 code (e.g. `53300102920`, name servers out of range) is 500 (`02400`), which is wrong for a value the client sent.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#199](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/199)
 
 ## Extension guidelines
 
@@ -526,6 +586,7 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
   objects and `@type` values is not said.
 - **Proxy:** the extension's identifier is `de.denic.rpp.rri`; its members (`generalRequest`, `abuse`, `uriTemplate`)
   and its object (`requestContact`) are not prefixed.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#8](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/8)
 
 ### Inheritance in an extension
 
@@ -538,6 +599,7 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
   required element cannot be the base of an object that lacks it, such as a contact without a Card.
 - **Proxy:** the request contact is a data object of its own, not derived from the Contact Data Object. Its
   availability object states `Extends: Base Availability Object`, as data-objects §9.18 does for the base objects.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#9](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/9)
 
 ### Referring to a base definition
 
@@ -545,6 +607,7 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
   The JSON Schema bundle of the drafts has no `$id`.
 - **Proxy:** `rpp:extends` and the `$ref`s name base definitions by their local names (`#/$defs/contact.reference`),
   and the proxy adds the extension's definitions to the bundle.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#10](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/10)
 
 ### Where a schema states its extension
 
@@ -552,18 +615,21 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
   and §8.5 a registration with the same values, but the schema document has no place for them: json §7 and the example
   of Appendix A.13 have only `$id` and `rpp:extends`.
 - **Proxy:** the schema states them in `rpp:extension` (`name`, `id`, `version`, `objects`); `url` is the `$id`.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#11](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/11)
 
 ### RPP version of an extension
 
 - §9 item 2 requires "the minimum RPP version with which the extension is compatible". The drafts define no version
   of RPP beyond the `version` of discovery, which a server states.
 - **Proxy:** the overview names the draft versions in `.spec/`.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#12](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/12)
 
 ### New data objects in discovery
 
 - §5.13 requires a server to list every supported extension in discovery, but not whether it lists the data objects
   an extension defines in `objects` (core §12.3).
 - **Proxy:** lists `requestContact` in `objects` where the extension is offered.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#13](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/13)
 
 ### Endpoints and operations of a new data object
 
@@ -574,9 +640,10 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
 - **Proxy:** the specification lists every operation; Delete answers 501 on RRI. The paths are made when the app is
   built, from those of the Contact Data Object. The OpenAPI document served is OpenAPI 3.1 with the body schemas of the
   default preset's Preset Schema (#204): the drafts' OpenAPI is 3.0, which cannot hold a 2020-12 Preset Schema, and the
-  schema of a body differs per preset, see [The body schemas of every preset in OpenAPI](#the-body-schemas-of-every-preset-in-openapi).
+  schema of a body differs per preset, see [The body schemas of every preset in OpenAPI](spec-issues-new.md#the-body-schemas-of-every-preset-in-openapi).
   Two switches, off by default, leave out of it the operations on objects the backend does not hold and those no handler
   serves (`rpp_openapi_omit_*`), against the API contract, which lists them; the demo turns them on.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#14](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/14)
 
 ### Members of two extensions with the same name
 
@@ -584,17 +651,20 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
   extensions from adding a member of the same name to the same object, whose Effective Schema then requires both
   definitions at once.
 - **Proxy:** offers one extension, so the case does not arise.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#15](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/15)
 
 ## Identifier pattern and registry handles
 
 - Json -01 §6.1.1 gives the Identifier the pattern `^(\w|_){1,8}-\w{1,}$` (one hyphen, after one to eight word characters), from the EPP `roidType`. EPP contact ids are `clIDType` (RFC 5730 §2.8 gives `roidType` to repository ids only), and DENIC handles have several hyphens (`DENIC-1000022-GR`), so neither fits.
 - **Proxy:** the bundle in `src/` predates json -01 and has no pattern for `identifier`; the examples of [docs/rri/rri-extension.md](../docs/rri/rri-extension.md) use DENIC handles.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-json#147](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/147) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/147#issuecomment-7292033313))
 
 ## Result code of an HTTP-level error
 
 - Core has no result code for a 404 on an unknown path, a 405, a 406 or a 415. Core §18.1 maps a code missing from Table 9 by Table 10, which would make `02001` (x20zz) a 400, so a 404 or 405 with `02001` goes against it.
 - **Proxy:** keeps the HTTP status of the framework and sends `02001` through `_default_result` in `problem.py`.
 - **Proxy:** a path with a line feed is treated as an unknown path: 404 with `02001`, see `LineFeedPathMiddleware` (#98).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#200](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/200)
 
 ## Profile signalling with the RPP-Profile header
 
@@ -603,6 +673,7 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
 - §14.2 does not say what a request without the header gets. §14.3 says the default profile of the Discovery document; §14.2 is silent.
 - §14 says the two methods "MUST NOT be used simultaneously", without saying what a server that supports one does with the parameters of the other.
 - **Proxy:** `rpp_preset_signalling: header` (the default). A request without the header gets the default preset. Every refusal is a 400 with a Problem Detail: `02005` for a value that is not an SF Dictionary (the field lines of a repeated header are combined with a comma first, RFC 9651 §4.2, and a repeated key is the last), a `preset` that is not a Token or a `version` that is not a Decimal (`version=1` is an Integer); `02003` for a missing `preset` member or `version`; `02004` for a preset or version the server does not offer (the version compared as a decimal); `02001` for `preset` or `preset-version` parameters on an `application/rpp+*` media range of `Accept` or `Content-Type` (another media type, such as `application/ld+json;preset=…`, keeps its own `preset` parameter). Other members and parameters are ignored. Only a routed operation selects a preset, so an unrouted path is a 404 and a 401 is before the preset; `/.well-known/rpp` and `/presets/*` are refused like any other. `RPP-Preset` in the response names the applied preset on every response after the selection (core §6.2), also a 5xx Problem Detail of a handler, and `Vary` lists it (RFC 9110 §12.5.5). It is absent on the refusal of the preset itself, on a 401, on an unrouted path and on a 500 that is not a Problem Detail (a framework-level one, #98).
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#138](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/138) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/138#issuecomment-7292034698))
 
 ## Profile signalling with media type parameters
 
@@ -614,112 +685,13 @@ unclear, found while writing [docs/rri/rri-extension.md](../docs/rri/rri-extensi
 - The request profile and the response profile can differ (the request's must be listed in `Accept`, the response's is the preferred one), and the profile is said to define URL paths, query parameters and header fields (§14.1). What a request under two profiles means for those is open.
 - §14.3 says nothing about a response profile that lacks an object or extension member that the request profile has.
 - **Proxy:** `rpp_preset_signalling: media-type`. The request preset is that of the `Content-Type` of every request (absent or without parameters: the default preset); it alone governs routing, validation, the mappers and the backend command. The response preset is chosen from `Accept` by weight (RFC 9110 §12.5.1): a range with the parameters stands for that preset, `application/rpp+json` without them for the default preset, `application/*` and `*/*` for every offered one; the most specific range gives the weight, 0 excludes, the request preset wins a tie, else the first range (a wildcard: the default). No `Accept` is the default preset. The request preset must be listed in the `Accept` of every request. Values are a token or a quoted string, versions compare as decimals, as for the header. A data object must be in the request preset; the response is rendered with the extensions of the response preset. A preset or version of the `Content-Type` that is not offered is 415, an `Accept` without an offered preset is 406, both with `02004` (as the header method's `02004`); a request preset the `Accept` does not list is 400 `02001`; a missing `preset` or `preset-version` is 400 `02003`, a value that does not parse 400 `02005`. The `RPP-Preset` request header on this server is 400 `02001`, as the media type parameters are in header mode. A successful RPP response has the parameters of the response preset in its `Content-Type`, a Problem Detail none, `Vary` lists `Accept` on every response of a routed operation, and there is no `RPP-Preset` response header (§14 over §6.2). The refusals are before the selection and name no preset. Where the response preset lacks something the request preset has, a response is rendered with the extensions of the response preset, leaving out the extension members of the request preset. An empty `Accept` is an absent one (the default preset): RFC 9110 gives "nothing acceptable" no clear reading for it.
-
-## Presets, profiles and extensions
-
-The accepted proposals of #174 (`.spec/proposals/174-presets/`) replace the profile model of the drafts (core §12.4, §14,
-json §6.11, §7.2, data-objects §2.8, §15) and the two sections about profile signalling above, which describe the drafts as
-they were. The proxy follows the proposals, with the following.
-
-- **Preset Schema and the injection.** Json C5 declares `schema` of the Preset Data Object as `{ "type": "object", "readOnly": true }`.
-  The injection of `unevaluatedProperties: false` (json §4.9.1) at every object-schema node makes that object accept no member, so
-  the embedded schema (`includeElements=schema`) would be refused. **Proxy:** `.spec/auto` has `"additionalProperties": true` there.
-- **Published schema.** The proposals say the Preset Schema has no `unevaluatedProperties` and a validator adds them (json C6).
-  **Proxy:** follows that. The effective schema of an earlier proxy (the `profile-schemas` extension) published them, and is removed.
-- **An extension used outside the preset.** Core RC4 says 400 as for any non-conforming content, and no result code. **Proxy:** a path of
-  a data object of an extension that the preset does not contain is 400 `02001`, the code the proxy gives to content that fails the schema
-  (`_default_result` in `problem.py`), where the profile model gave 501 `02307`. A data object the backend does not hold stays 501 `02307`.
-- **The native media type.** Core C5 says the client lists `application/schema+json` or a range that includes it. **Proxy:** that, or no
-  `Accept`, else 406 `02004`; `application/json` does not include it, so it is a 406, where the profile schema endpoint of the proxy accepted
-  it. The most specific range decides (`application/schema+json;q=0, */*` is a 406). The request is outside preset signalling in both
-  methods (core RC7), and public (RC3: server policy).
-- **Operations a profile makes unavailable.** Core RC6 says 02308. **Proxy:** not implemented: no Profile Schema of the proxy makes an
-  operation unavailable. The prose constraints of the EPP Compatibility Profile (the Read of a Restore Process, the transfer operations)
-  keep 501 or the backend's error, as the issue decided.
-- **The EPP Compatibility Profile Schema** is the one of draft-kowalik-rpp-epp-compatibility, in full: the check at start (json C6: a
-  profile sub-schema declares no property its target does not) found no violation against the bundle, because `Localization` declares the
-  members of an entry. The draft's own note about that (SIDN/ietf-rpp-jscontact-profile#36) applies to the draft's text of json, not to
-  the bundle of the proxy. Under the EPP compatible preset what the schema refuses is 422 `02308`, where the mapper answered 501 or 400
-  before: a contact PATCH that removes `name` (501 `02102` to 422), a restore report without `restoreTime` or with one statement (400
-  to 422). A preset without the profile keeps the mapper's answer.
-- **Result code and `type` of the error.** The proposals' example uses `type` `https://rpp.example/problems/profile-constraint`. **Proxy:**
-  the error `type` stays `urn:ietf:params:rpp:error`, as for every error, with `result` `02308`, `paths` and `profile`. The reason holds no
-  value of the request.
-- **`url`.** The Profile Data Object requires `url` (data-objects C8), and the IANA registries do not exist. **Proxy:** the documents the
-  proposals name as the specification: `https://datatracker.ietf.org/doc/draft-kowalik-rpp-epp-compatibility/` for the profile, and
-  `https://datatracker.ietf.org/doc/draft-ietf-rpp-data-objects/` for the presets `base` and `epp-compatible`. A private preset has none.
-- **An attribution.** A request that breaks the constraints of several profiles names the first profile (bases first) whose Profile Schema
-  alone refuses it, and none where only their conjunction does (core: "a server can omit the field").
-- **A constraint stated by RPP and by a profile.** Core §Extensions and Profiles of a Request says a request that conforms to the preset
-  but breaks a constraint that RPP or an extension defines "is rejected as defined for that constraint, and not with 02308". Json §Profiles
-  and Validation, read literally, makes every failure of step 2 a broken profile constraint, so a request that breaks both a rule of RPP
-  that the schema cannot express (the JSContact profile: US-ASCII, the key sequence, the keys and features of a phone) and the Profile
-  Schema of the EPP Compatibility Profile (which repeats it as a pattern) would be 422. **Proxy:** follows core: the checks that RPP or
-  an extension defines and the schema cannot express run before step 2, on create, PUT and the patched object, and answer 400 `02001`
-  under every preset. Json should say that step 2 excludes what RPP or an extension of the preset already states. A constraint only
-  a profile states stays 422, also where an EPP mapper would have refused it before presets (a missing `name` or `emails`, a restore
-  report without `restoreTime` or with one statement, core's own example for the last).
-- **Extension Schemas, a whitelist.** Json §Extension Framework (json.md:300-304) forbids three things and leaves the rest open. **Proxy:**
-  the check at start is stricter, a whitelist applied to the sub-schema and, recursively, to what `allOf`, `anyOf`, `if`, `then`, `else` and
-  the values of `dependentSchemas` reach: metadata, `type` `object`, `properties` (not of a member the base declares), `required`,
-  `dependentRequired` and `dependentSchemas` over the extension's own members, `patternProperties` that match no member of the base, open
-  `additionalProperties` and `unevaluatedProperties`, and the schema `true`. It refuses the rest, among it `not` (also over the extension's
-  own members, which would be additive), `oneOf` (branches that are each allowed can exclude each other, so that no base object matches),
-  an empty `allOf` or `anyOf`, `const`, `enum`, `propertyNames`, `minProperties`, `maxProperties`, `type` other than `object`, and the
-  schema `false`. A whitelist cannot let a schema that constrains the base slip through by a keyword the check did not think of.
-- **Responses.** The proposals do not say whether a response is validated against the profiles. **Proxy:** never; a response is validated
-  against the preset schema without profiles.
-- **An operation a profile makes unavailable on an object the server does not offer.** Core RC6 refuses an operation that an
-  applicable profile makes unavailable with 02308, and does not say what wins over 501 when the server does not offer the object
-  at all. The DENIC RRI profile (`docs/rri/rri-profile.md`, #183) makes every operation of the Host Data Object unavailable.
-  **Proxy:** keeps 501 (`02307`, the host transfer `02101`) under every preset, also under `rri-strict`.
-- **A constraint stated by an extension and by a profile.** The DENIC RRI extension requires a server to reject the `contacts` labels
-  `generalRequest` and `abuse`, and the DENIC RRI profile allows only `registrant`. Core says a constraint an extension defines is
-  rejected as defined for it, and not with 02308. **Proxy:** under `rri-strict` the labels `generalRequest` and `abuse` stay 501
-  `02102` (the extension's check runs after step 1 and before step 2, as the checks of RPP do), any other label but `registrant` is 422 `02308`. Guidelines C10 says an extension does not constrain, so the extension's
-  sentences on `contacts` belong in the profile, which a later revision of the extension could do (it changes the preset `rri`).
-  A partial update that adds a host reference or a label other than `registrant` is 501 `02102` under `rri-strict` too, because the
-  refusal that needs no read comes first (as for every profile); a create or a full update with them is 422 `02308`, and so is the
-  removal of the registrant by a partial update. The drafts do not say which of the two wins for a partial update.
-- **A required extension that a profile relies on without constraining it.** The guidelines require an extension of a profile that
-  constrains a definition of it. The DENIC RRI profile constrains base definitions only, but relies on the meaning of the label
-  `registrant` that the extension defines. **Proxy:** the profile lists `de.denic.rpp.rri` as a required extension.
-- **Cardinality `0` of a `0+` data element.** The guidelines show `0-1` constrained to `0` only, and no draft says whether an empty
-  array has cardinality 0. **Proxy:** the DENIC RRI profile refuses the member `nameservers` itself (`false`), also as an empty array.
-
-## The body schemas of every preset in OpenAPI
-
-- Core §Preset Signalling lets a client choose the preset of a request, and the body schemas differ per preset (its extensions and
-  profiles). Neither core nor json says how a server's OpenAPI document shows the presets other than its default, and OpenAPI 3.1 can
-  choose a body schema by the media type, never by a header. Findings of #205 (OpenAPI 3.1, Connexion 3.2; UIs Swagger UI 5.17.14
-  and 5.35.0, Scalar 1.80.0 and 1.76.4, Stoplight Elements 9.0.29, RapiDoc 14.1.0, Redoc 3.1.0, in a browser against the demo):
-  - Media type signalling, one document with a `content` entry per preset keyed by `application/rpp+json; preset=…; preset-version=…`:
-    valid OpenAPI 3.1. Connexion drops the parameters before it looks up the body schema (only such keys: 415 for every request;
-    with a bare key as well: every preset validated with the bare key's schema). Swagger UI, Elements and RapiDoc send the chosen
-    preset's `Content-Type` (and `Accept`); Redoc shows the schema per entry and sends nothing; Scalar's test client always sends the
-    first entry. Possible, but not in every UI.
-  - Header signalling, one document: not possible. `oneOf` of the presets' schemas without a discriminator refuses a body valid under
-    two presets and `anyOf` accepts a member of an extension under a preset without it; no UI ties an `RPP-Preset` enum to the body
-    (the `oneOf` branch is a choice of its own) or reads an `x-` map.
-  - Both methods, one document per preset (the preset's `RPP-Preset` as the only value of the parameter, or its media type as the
-    key of every body): possible. Swagger UI (definition selector) and Scalar (source switcher) offer them and send the preset;
-    Elements, RapiDoc and Redoc have no selector.
-  - Media type signalling with a request without a body (a read): the request preset is that of `Content-Type`, so the request
-    must carry one, which OpenAPI does not let a document state (a header parameter `Content-Type` "SHALL be ignored") and a UI
-    does not send. Without it the request preset is the default one, and an `Accept` that names only the document's preset is a 400.
-- **Proxy:** one document per offered preset, `/openapi/{preset-id}.json` and `.yaml` (outside the RPP paths), stating the preset
-  as the server's signalling takes it: header, `RPP-Preset` required with the preset as its only value; media type, every RPP body
-  keyed by the preset's media type, no `RPP-Preset` parameter, and every operation without a request body given a required
-  `Content-Type` header parameter of that media type (against OpenAPI's "SHALL be ignored": Scalar sends it, and a read then has the
-  document's preset). A preset's document leaves out the objects of extensions the
-  preset does not contain (a request to them is a 400 under it). `/openapi.json` stays the default preset's. `/ui/` is Scalar with a
-  source per preset. Routing and validation are unchanged: Connexion routes with the bare media type, and the body validators
-  validate with the signalled preset.
+- **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-core#138](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/138) ([comment](https://github.com/ietf-wg-rpp/draft-ietf-rpp-core/issues/138#issuecomment-7292035441))
 
 ## An extension that adds members to the data object of another extension
 
 - Json §Extension Framework (json.md:300-314) maps `rpp:extends` to a base definition, and the guidelines (extension-guidelines.md C10) only say that a profile that constrains a definition of an extension requires it. Neither says how an Extension Schema adds members to a data object that another extension defines (the planet atmosphere extension to the Planet of the planets extension).
 - **Proxy:** the key of `rpp:extends` may be `<$id of the owner extension>#/$defs/<definition>`, as `rpp:constraints` names a definition of an extension. The extending extension implicitly requires the owner: a preset that contains it without the owner does not start, and both are named. The additivity check reads the definition of the owner, so "a property the base declares" is one the owner's definition declares. There is no new member of `rpp:extension`. A specification should state the dependency in its Extension Overview ("Changed base objects"). Json should say that an Extension Schema may extend the definitions of another extension, and that this requires it. `de.denic.rpp.rri` adds `keepNameservers` to the Release Process Object of `io.github.pawel-kow.rpp.release` in the same way (#263), a Process Object instead of a Data Object.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#4](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/4) ([comment](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/4#issuecomment-7292035970)), [ietf-wg-rpp/draft-ietf-rpp-json#178](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/178)
 
 ## An extension that uses the definitions of another extension
 
@@ -739,66 +711,15 @@ they were. The proxy follows the proposals, with the following.
   naming both, instead of failing at validation. There is no new member of `rpp:extension`. The guidelines should allow an
   extension to build on a shared extension of definitions, and json should say how its schema refers to them and how it
   states the dependency.
-
-## A profile that constrains a definition reached only by reference
-
-- Json (§Profile Schema) lets `rpp:constraints` name a definition of RPP or of an extension the profile requires, and the
-  guidelines (extension-guidelines.md C10) say such a profile requires that extension. Neither says whether the definition
-  may be one that no Extension Mapper names, but that other definitions only reach by `$ref`: a Component Object inside a
-  data element that an extension adds, such as the Verification Information Object of the contact's `verifications`.
-- **Proxy (#264):** the DENIC RRI profile constrains `ext.verification.verificationInformation.create` of
-  `io.github.pawel-kow.rpp.verification` (the values of a verification) as well as `ext.verification.contact.create`
-  and `.update` (their number), by the `$id` of that extension, as the demo profile habitable-atmospheres constrains
-  `atmosphere` of the planet atmosphere extension. The constraint is composed in place (`allOf` at that definition), so it
-  applies wherever the definition is referenced, and a request that breaks it is refused with 02308. Json should say that a
-  constrained definition can be any definition of the schema, and that the constraint applies at every reference to it.
-
-## Message types of an extension
-
-- Data-objects §5 says extensions should define new message types on the Base Message Object, but json gives them no extension
-  point: the `data` of `message.read` and `message.create` (json §6.8) is a fixed `oneOf` of the base message types, and an
-  Extension Mapper (json §7.1) only adds properties to a definition, so it cannot add a branch to that union.
-- **Proxy (RRI, #248):** the schema document of an extension maps the identifier of each of its message types to its
-  definition in a new member `rpp:messages`, and the Effective Schema of `message.read` and `message.create` adds a reference to
-  each mapped definition to the `oneOf` of `data`. Json should define such a member, or say that every definition that extends
-  `baseMessage` joins the union.
-- Data-objects §2.5 does not say whether a derived object may restate an inherited data element with a derived Data Type, or
-  leave out an inherited element. The Bulk Base Message Object of `io.github.pawel-kow.rpp.messages` holds a list of Object Reference
-  Objects, the expiry message types of `de.denic.rpp.rri` restate the list with Dated Object Reference Objects, and the message
-  types that extend it leave out `objectType` and `objectId` of the Base Message Object. Json §6.2.16 says the schema of each message type repeats the inherited elements.
-- **Proxy:** the bulk message types declare neither `objectType` nor `objectId`, so a message with them fails the schema.
-- Message type identifiers of extensions share one namespace with those of the base, with no registry and no prefix rule
-  (data-objects §15.3.3 only says the `type` value "MUST be a valid identifier for an RPP message component").
-- Core §16.10.1 does not say what a Query answers whose `type` values name only message types the server never sends.
-- **Proxy (RRI):** as an empty queue. A value that names a message type of an extension the preset of the response lacks is such a type,
-  so under `base` a Query of `domainLockMessage` alone is an empty queue. Where the data of a message read for a requested type fails its
-  definition, the message is a `serviceNoticeMessage` and does not match the `type`: the Query answers it all the same, so that it can be
-  acknowledged (a deviation from core §16.10.1).
-- Core §16.1.7 (rule 7) and §16.10.1 say a parameter of 0 or more values is repeated, one value each. The OpenAPI (TypeSpec) states
-  `explode: false` for `type`, which is the comma-separated form.
-- **Proxy:** takes both: every repeated value is split on commas, empty parts are dropped. The generated OpenAPI should state `explode: true`.
-
-## Two-step validation of a patch
-
-- Json §Profiles and Validation defines the two steps for a request. It does not say what a JSON Patch, which is not a message of the schema,
-  is validated as, nor what a profile constraint on a data element the server manages (`provMetadata`, `processes`) means for an object a
-  client patched or replaced, which carries the server's own members.
-- **Proxy:** a create, a PUT and the object a PATCH results in (the read representation, patched) go through both steps. For a patched or
-  replaced object a failure of step 2 that concerns a read-only member of the base definition or the extension, which the server manages,
-  is not the client's and is ignored. Under a preset with applicable profiles the patch of a contact, a domain or a host is always applied
-  to the object read for it, also where it needs no read without profiles (a status, the authInfo, a phone or the email), so that the
-  profiles are enforced on every request (core, Extensions and Profiles of a Request). The native patch of an extension that has no read
-  (the planets extension, D24) has no object: the value of each operation is checked against the profiles as the member it sets (a
-  error reported at the member's own path or below it counts), and the removal of a member that an applicable profile lists in an
-  unconditional `required` (its top level and its `allOf` branches, not `if`, `then`, `else`, `anyOf`, `oneOf` or `not`) is refused with that
-  profile, also for the patch of a domain, a contact and a host, whose removal of a whole member the object read for the patch (which a profile may not constrain, as a read of a foreign domain has no registrant) would not show. A constraint reported at the root of the object (`not` that forbids a member, `if` and `then`, `dependentRequired` and
-  other constraints between members) is not enforced on a native patch.
+- **Upstream:** [SIDN/ietf-rpp-extension-guidelines#4](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/4) ([comment](https://github.com/SIDN/ietf-rpp-extension-guidelines/issues/4#issuecomment-7292037119)), [ietf-wg-rpp/draft-ietf-rpp-json#179](https://github.com/ietf-wg-rpp/draft-ietf-rpp-json/issues/179)
 
 ## Telephone number in the contact examples of json
 
 - The contact examples of json (for example the Create request of the Contact Data Object) use `tel:+1-703-555-5555`. The RPP JSContact profile (draft-wullink-rpp-jscontact-profile §4.1.8) requires `tel:+<cc>.<digits>`, for example `tel:+1.7035555555`, and an RPP server MUST reject other values. The `Card` schema of json has no `pattern` for `number`, so the examples validate against it. Filed as SIDN/ietf-rpp-jscontact-profile#29.
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#29](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/29)
 
 ## Localization entries of the JSContact Card
 
 - Json §6.2.9 declares `localizations` as `{ "type": "object" }`. With the enrichment of json §4.9.1 that rejects every localization, without it the entries are unchecked, and a profile cannot constrain an entry without declaring members the base does not declare. Filed as SIDN/ietf-rpp-jscontact-profile#36, which also asks to move the Card schema from json into the JSContact profile draft.
 - **Proxy:** `Localization` and `RecordLocalization` in `.spec/auto/json-schema/rpp.schema.json` declare the entry (`name`, `organizations`, `addresses`, `emails`, keyed by a language tag).
+- **Upstream:** [SIDN/ietf-rpp-jscontact-profile#36](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/36) ([comment](https://github.com/SIDN/ietf-rpp-jscontact-profile/issues/36#issuecomment-7292038334))
