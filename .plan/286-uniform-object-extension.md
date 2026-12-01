@@ -1,0 +1,19 @@
+# #286 One extension mechanism for every data object
+
+## Tasks
+- [~] 1. Shared `MemberMappers`: add `changes`/`to_changes`, `scope`; `to_rpp` hands a mapper its own value (`obj.extensions.get(id)`); planets use it, its copy removed
+- [ ] 2. Core: `extensions: ExtensionValues` on Domain, DomainReplacement, Host, HostReplacement; Contact/ContactReplacement `Dict` → `ExtensionValues`
+- [ ] 3. Domain: DOMAIN_MEMBERS default merge; request contacts as typed `RequestContacts` of the rri extension; domain mappers carry `extensions` (create, read, PUT, PATCH, transfer)
+- [ ] 4. Host: HOST_MEMBERS, host mappers carry `extensions`
+- [ ] 5. RRI: one hook shape `MEMBERS = {object: hook}` (`read(data)`, `fields(value)`): contact, domainName, organisation, releaseProcess; domain gateway calls the domainName hooks; GENERAL_REQUEST/ABUSE out of generic RRI code
+- [ ] 6. Docs: architecture.project.md
+- [ ] 7. Checks: lint-imports, unit, smoke (incl. MTEST)
+
+## Decisions (maintainer, 2026-12-01)
+- Under a preset without the rri extension (`base` on RRI) a domain read no longer shows the request contacts as labelled `contacts`, and a PUT keeps them (absent entry = keep stored, as for contacts). The old behaviour was a bug.
+- The planets' own MemberMappers is merged into the shared one in this issue.
+- DomainUpdate/HostUpdate get no `extensions`: a patch of an extension member goes through the read (replacement).
+- Host: no backend hooks are called (RRI has no host commands, SQLite no hosts, EPP is #285).
+
+## Findings
+## Open questions
