@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
-from typing import Mapping, Optional
+from typing import Optional
 
 from core.model.shared.common import AuthInfo
+from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -13,7 +14,4 @@ class PlanetReplacement:
     radius: Optional[float] = None
     mass: Optional[float] = None
     authInfo: Optional[AuthInfo] = None
-    extensions: Mapping[str, object] = field(default_factory=dict)
-    # The extensions whose members this update replaces (those of the preset the request is under): one of them not given is
-    # removed, the members of the others stay. None: every extension the backend holds.
-    scope: Optional[frozenset[str]] = None
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)

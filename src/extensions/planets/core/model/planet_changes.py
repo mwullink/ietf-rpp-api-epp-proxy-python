@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
-from typing import Mapping, Optional
+from typing import Optional
 
 from core.model.shared.common import AuthInfo
+from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -15,4 +16,4 @@ class PlanetChanges:
     mass: Optional[float] = None
     authInfo: Optional[AuthInfo] = None
     cleared: frozenset[str] = frozenset()
-    extensions: Mapping[str, object] = field(default_factory=dict)
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)

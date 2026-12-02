@@ -13,7 +13,7 @@ OBJECT = "satellite"
 def rpp_to_model(rpp: dict, extensions: tuple[str, ...] = ()) -> Satellite:
     """Converts a create request."""
     validate_request_schema("satellite.create", rpp, extensions)
-    own, members = SATELLITE_MEMBERS.split(rpp, extensions)
+    own, members = SATELLITE_MEMBERS.split(rpp, "satellite.create", extensions)
     satellite = parse_rpp(RPPSatellite, own)
     return Satellite(id=satellite.id, planet=satellite.planet.id, orbitalPeriod=satellite.orbitalPeriod, extensions=members)
 
@@ -23,6 +23,6 @@ def model_to_rpp(satellite: Satellite, extensions: tuple[str, ...] = ()) -> dict
         id=satellite.id, planet=RPPPlanetReference(id=satellite.planet), orbitalPeriod=satellite.orbitalPeriod,
         provMetadata=prov_metadata.model_to_rpp(satellite),
     ).to_rpp()
-    rpp.update(SATELLITE_MEMBERS.to_rpp(satellite.extensions, extensions))
+    rpp.update(SATELLITE_MEMBERS.to_rpp(satellite.extensions, "satellite.read", extensions))
     validate_schema("satellite.read", rpp, extensions)
     return rpp

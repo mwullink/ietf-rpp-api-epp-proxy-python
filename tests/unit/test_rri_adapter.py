@@ -18,9 +18,12 @@ from core.model.domain.domain_transfer import DomainTransfer
 from core.model.shared.transfer_operation import TransferOperation
 from core.model.domain.zone_record import ZoneRecord
 from core.model.shared.common import AuthInfo
+from core.model.shared.extension_values import ExtensionValues
 from core.result.error_response import ErrorResponse
 from core.result.partially_applied import PartiallyApplied
 from core.result.result_code import ResultCode
+from extensions.rri.core.model.domain_request_contacts import DomainRequestContacts
+from extensions.rri.core.ports.rri_gateways import EXTENSION_ID as RRI_ID
 from registry_adapter.rri.commands.shared.rri_command import ctid
 from registry_adapter.rri.gateways.rri_backend import RriBackend
 from registry_adapter.rri.result_codes import result_code
@@ -55,9 +58,9 @@ def test_domain_info_reads_the_domain():
     assert domain.status == ["pendingCreate"]
     assert domain.clID == "DENIC-1000022"
     assert domain.crDate == "2026-11-12T00:20:33.000000Z"
-    assert domain.contacts == [ContactReference(id="DENIC-1000022-HOLDER", types=["registrant"]),
-                               ContactReference(id="DENIC-1000022-GENREQ", types=["generalRequest"]),
-                               ContactReference(id="DENIC-1000022-GENREQ", types=["abuse"])]
+    assert domain.contacts == [ContactReference(id="DENIC-1000022-HOLDER", types=["registrant"])]
+    # the request contacts are what the rri extension's hook reads (`MEMBERS["domainName"]`)
+    assert domain.extensions[RRI_ID] == DomainRequestContacts(general_request="DENIC-1000022-GENREQ", abuse="DENIC-1000022-GENREQ")
     assert domain.records == [
         ZoneRecord(owner=NAME, type="a", address="192.0.2.10"),
         ZoneRecord(owner=f"www.{NAME}", type="aaaa", address="2001:db8::1"),
@@ -116,8 +119,8 @@ def test_a_client_id_that_is_no_ctid_gives_a_new_one(client_id):
 
 
 def _domain(**extra):
-    return Domain(name=NAME, contacts=[ContactReference(id="DENIC-1000022-HOLDER", types=["registrant"]),
-                                       ContactReference(id="DENIC-1000022-GENREQ", types=["generalRequest"])],
+    return Domain(name=NAME, contacts=[ContactReference(id="DENIC-1000022-HOLDER", types=["registrant"])],
+                  extensions=ExtensionValues({RRI_ID: DomainRequestContacts(general_request="DENIC-1000022-GENREQ")}),
                   records=[ZoneRecord(owner=NAME, type="a", address="192.0.2.10")], **extra)
 
 
@@ -129,6 +132,7 @@ def test_create_with_auth_info_sends_its_hash():
     assert resp.payload.name == NAME
     assert "<domain:create>" in client.sent[0] and "<ctid>cl-1</ctid>" in client.sent[0]
     assert '<domain:contact role="holder">DENIC-1000022-HOLDER</domain:contact>' in client.sent[0]
+    assert '<domain:contact role="generalrequest">DENIC-1000022-GENREQ</domain:contact>' in client.sent[0]
     assert 'xsi:type="dnsentry:A"' in client.sent[0]
     assert hashlib.sha256(b"Abc2345678").hexdigest() in client.sent[1] and "<ctid>cl-1-2</ctid>" in client.sent[1]
     assert "Abc2345678" not in "".join(client.sent)
@@ -164,8 +168,8 @@ def test_a_full_update_whose_auth_info_fails_is_partly_applied():
 
 def _wanted(**extra):
     base = dict(name=NAME, registrant="DENIC-1000022-HOLDER",
-                contacts=[ContactReferenceNew(type="generalRequest", contact=ContactMinimal(id="DENIC-1000022-GENREQ")),
-                          ContactReferenceNew(type="abuse", contact=ContactMinimal(id="DENIC-1000022-GENREQ"))],
+                extensions=ExtensionValues({RRI_ID: DomainRequestContacts(general_request="DENIC-1000022-GENREQ",
+                                                                          abuse="DENIC-1000022-GENREQ")}),
                 records=[ZoneRecord(owner=NAME, type="a", address="192.0.2.10"),
                          ZoneRecord(owner=f"www.{NAME}", type="aaaa", address="2001:db8::1"),
                          ZoneRecord(owner=NAME, type="mx", preference=10, exchange=NAME)],
@@ -192,6 +196,33 @@ def test_replace_of_the_records_is_one_update_with_the_full_state():
     assert "<domain:update>" in client.sent[1]
     assert "192.0.2.11" in client.sent[1] and "2001:db8::1" not in client.sent[1]
     assert 'role="generalrequest"' in client.sent[1] and 'role="holder"' in client.sent[1]
+
+
+def test_replace_that_states_no_request_contacts_removes_them():
+    gateway, client = backend(DOMAIN_INFO, reply())
+
+    outcome = gateway.domains.replace(_wanted(extensions=ExtensionValues({RRI_ID: DomainRequestContacts()})))
+
+    assert not outcome.unchanged
+    assert "<domain:update>" in client.sent[1] and "generalrequest" not in client.sent[1] and "abusecontact" not in client.sent[1]
+
+
+def test_replace_without_an_entry_of_the_extension_keeps_the_request_contacts():
+    gateway, client = backend(DOMAIN_INFO)
+
+    outcome = gateway.domains.replace(_wanted(extensions=ExtensionValues()))
+
+    assert outcome.unchanged and len(client.sent) == 1
+
+
+def test_replace_of_a_request_contact_is_an_update_with_the_full_state():
+    gateway, client = backend(DOMAIN_INFO, reply())
+
+    gateway.domains.replace(_wanted(extensions=ExtensionValues({RRI_ID: DomainRequestContacts(
+        general_request="DENIC-1000022-GENREQ", abuse="DENIC-1000022-OTHER")})))
+
+    assert '<domain:contact role="abusecontact">DENIC-1000022-OTHER</domain:contact>' in client.sent[1]
+    assert '<domain:contact role="generalrequest">DENIC-1000022-GENREQ</domain:contact>' in client.sent[1]
 
 
 def test_replace_of_the_holder_is_a_holder_change_which_needs_no_auth_info_removal():
@@ -433,8 +464,8 @@ def test_an_idn_is_sent_with_its_u_label_and_a_label():
 
 
 def _transfer(name=NAME, password="Abc2345678", **domain):
-    data = Domain(name=name, contacts=[ContactReference(id="DENIC-1000099-HOLDER", types=["registrant"]),
-                                       ContactReference(id="DENIC-1000099-ABUSE", types=["abuse"])],
+    data = Domain(name=name, contacts=[ContactReference(id="DENIC-1000099-HOLDER", types=["registrant"])],
+                  extensions=ExtensionValues({RRI_ID: DomainRequestContacts(abuse="DENIC-1000099-ABUSE")}),
                   records=[ZoneRecord(owner=name, type="a", address="192.0.2.10")], **domain)
     return DomainTransfer(name=name, operation=TransferOperation.REQUEST,
                           authInfo=AuthInfo(pw=password) if password else None, domain=data)

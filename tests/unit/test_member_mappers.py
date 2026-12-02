@@ -1,9 +1,10 @@
-"""The registry of the mappers of the members extensions add to a base object (rpp/mapping/shared/member_mappers.py), with the
-domain's one and the mappers of the rri and verification extensions."""
+"""The registry of the mappers of the members extensions add to an object (rpp/mapping/shared/member_mappers.py), the one of every
+object, with the domain's and the contact's and the mappers of the rri and verification extensions."""
 import pytest
 
 from core.model.contact.contacts import Contact
-from core.model.domain.domains import ContactReference, Domain
+from core.model.shared.extension_values import ExtensionValues
+from extensions.rri.core.model.domain_request_contacts import DomainRequestContacts
 from extensions.verification.core.model.contact_verifications import ContactVerifications
 from extensions.verification.core.model.verification_information import VerificationInformation
 from rpp.mapping.contact.contact_members import CONTACT_MEMBERS
@@ -27,23 +28,23 @@ def test_the_members_a_definition_has_are_the_extension_schemas():
     assert DOMAIN_MEMBERS.members("contact.create", (EXTENSION_ID,)) == ()
 
 
-def test_split_takes_the_members_out_and_gives_the_roles():
-    rest, roles = DOMAIN_MEMBERS.split({"name": "a.de", "abuse": REQUEST}, "domainName.create", (EXTENSION_ID,))
+def test_split_takes_the_members_out_and_gives_the_typed_value_by_extension_id():
+    rest, held = DOMAIN_MEMBERS.split({"name": "a.de", "abuse": REQUEST}, "domainName.create", (EXTENSION_ID,))
 
-    assert rest == {"name": "a.de"} and roles == [("abuse", "DENIC-1000022-GR")]
+    assert rest == {"name": "a.de"} and held == {EXTENSION_ID: DomainRequestContacts(abuse="DENIC-1000022-GR")}
 
 
 def test_split_without_the_extension_leaves_the_members_undeclared():
-    rest, roles = DOMAIN_MEMBERS.split({"name": "a.de", "abuse": REQUEST}, "domainName.create", ())
+    rest, held = DOMAIN_MEMBERS.split({"name": "a.de", "abuse": REQUEST}, "domainName.create", ())
 
-    assert rest == {"name": "a.de", "abuse": REQUEST} and roles == []
+    assert rest == {"name": "a.de", "abuse": REQUEST} and held == {}
 
 
 def test_a_member_is_shown_as_the_read_definition_has_it():
-    domain = Domain(name="a.de", contacts=[ContactReference(id="X", types=["abuse"]), ContactReference(id="Y", types=["admin"])])
+    held = {EXTENSION_ID: DomainRequestContacts(abuse="X")}
 
-    assert DOMAIN_MEMBERS.to_rpp(domain, "domainName.read", (EXTENSION_ID,)) == {
-        "abuse": {"@type": "requestContact", "id": "X"}}
+    assert DOMAIN_MEMBERS.to_rpp(held, "domainName.read", (EXTENSION_ID,)) == {"abuse": {"@type": "requestContact", "id": "X"}}
+    assert DOMAIN_MEMBERS.to_rpp(held, "domainName.read", ()) == {}
 
 
 def test_registering_a_mapper_twice_is_no_change():
@@ -64,9 +65,9 @@ def test_a_member_the_request_has_reaches_the_mapper_whatever_its_value(value):
 
         def to_model(self, present):
             seen.append(present)
-            return []
+            return object()
 
-    mappers = MemberMappers(merge=lambda results: results)
+    mappers = MemberMappers()
     mappers.add(Recording())
 
     rest, _ = mappers.split({"name": "a.de", "abuse": value}, "domainName.create", (EXTENSION_ID,))
@@ -100,20 +101,52 @@ def test_a_patch_states_only_the_members_it_names_and_drops_the_others_unconvert
 
 
 def test_the_members_of_a_contact_are_shown_as_the_read_definition_has_them():
-    contact = Contact(id="DENIC-1-X", extensions={VERIFICATION_ID: ContactVerifications(
-        blocks=[VerificationInformation(claims=["name"], result="success")])})
+    contact = Contact(id="DENIC-1-X", extensions=ExtensionValues({VERIFICATION_ID: ContactVerifications(
+        blocks=[VerificationInformation(claims=["name"], result="success")])}))
 
-    assert CONTACT_MEMBERS.to_rpp(contact, "contact.read", (VERIFICATION_ID,)) == {"verifications": [
+    assert CONTACT_MEMBERS.to_rpp(contact.extensions, "contact.read", (VERIFICATION_ID,)) == {"verifications": [
         {"@type": "verificationInformation", "claims": ["name"], "result": "success"}]}
-    assert CONTACT_MEMBERS.to_rpp(contact, "contact.read", ()) == {}
-    assert CONTACT_MEMBERS.to_rpp(Contact(id="DENIC-1-X"), "contact.read", (VERIFICATION_ID,)) == {}
+    assert CONTACT_MEMBERS.to_rpp(contact.extensions, "contact.read", ()) == {}
+    assert CONTACT_MEMBERS.to_rpp(Contact(id="DENIC-1-X").extensions, "contact.read", (VERIFICATION_ID,)) == {}
 
 
-def test_the_default_merge_joins_the_typed_values_by_extension_id():
-    from rpp.mapping.shared.member_mappers import MemberMappers, by_extension
+def test_what_the_mappers_make_is_an_extension_values():
+    held = MemberMappers().split({"x": 1}, "contact.create", ())[1]
 
-    assert by_extension([{"a": 1}, {"b": 2}, {}]) == {"a": 1, "b": 2}
-    assert MemberMappers().split({"x": 1}, "contact.create", ())[1] == {}
+    assert isinstance(held, ExtensionValues) and held == {}
+
+
+def test_a_mapper_is_asked_for_a_read_even_where_the_object_holds_no_value_of_its_extension():
+    seen = []
+
+    class Defaulting:
+        extension_id = EXTENSION_ID
+        members = ("abuse",)
+
+        def to_rpp(self, value):
+            seen.append(value)
+            return {"abuse": "default"}
+
+    mappers = MemberMappers()
+    mappers.add(Defaulting())
+
+    assert mappers.to_rpp(ExtensionValues(), "domainName.read", (EXTENSION_ID,)) == {"abuse": "default"} and seen == [None]
+
+
+def test_the_changes_of_a_native_patch_are_those_of_the_mappers_of_the_members_it_names():
+    class Changing:
+        extension_id = EXTENSION_ID
+        members = ("abuse", "generalRequest")
+
+        def to_changes(self, values, cleared):
+            return values, cleared
+
+    mappers = MemberMappers()
+    mappers.add(Changing())
+
+    assert mappers.changes({"abuse": 1, "name": "x"}, {"generalRequest"}, "domainName.update", (EXTENSION_ID,)) == {
+        EXTENSION_ID: ({"abuse": 1}, frozenset({"generalRequest"}))}
+    assert mappers.changes({"name": "x"}, set(), "domainName.update", (EXTENSION_ID,)) == {}
 
 
 def test_the_hooks_of_a_target_are_those_of_the_parts_that_have_one():

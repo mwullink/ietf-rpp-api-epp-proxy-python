@@ -2,10 +2,12 @@ from core.capabilities.not_supported_by_backend import NotSupportedByBackend
 from core.model.host.host import Host
 from core.model.host.host_replacement import HostReplacement
 from core.model.host.host_update_changes import HostUpdateChanges
+from core.model.shared.extension_values import ExtensionValues
 from rpp.dto.rpp_dns_data import RPPDnsData
 from rpp.dto.rpp_host import RPPHost
 from rpp.dto.rpp_status import RPPStatus
 from rpp.mapping.host import host_dns
+from rpp.mapping.host.host_members import HOST_MEMBERS
 from rpp.mapping.shared import prov_metadata
 from rpp.mapping.shared.common import parse_rpp, reject_set
 from rpp.mapping.shared.dns_records import nameserver_records, reject_ttl
@@ -52,25 +54,30 @@ def rpp_host_to_model(host_rpp: RPPHost) -> Host:
     return Host(name=host_rpp.hostName, ipv4=addresses["ipv4"] or None, ipv6=addresses["ipv6"] or None)
 
 
-def replacement_from_rpp(host_name: str, host_rpp: RPPHost) -> HostReplacement:
-    """The host a full update or a patched read asks for. `host_name` is the name the host has now."""
+def replacement_from_rpp(host_name: str, host_rpp: RPPHost, held: ExtensionValues = ExtensionValues()) -> HostReplacement:
+    """The host a full update or a patched read asks for. `host_name` is the name the host has now, `held` what the members
+    of the extensions stand for."""
     host = rpp_host_to_model(host_rpp)
     host.status = []
     for status in host_rpp.status or []:
         add_rpp_status(status, host)
     return HostReplacement(
         name=host_name, new_name=host.name, ipv4=host.ipv4, ipv6=host.ipv6,
-        status=host.status, status_reasons=host.status_reasons,
+        status=host.status, status_reasons=host.status_reasons, extensions=held,
     )
 
 
-def rpp_to_model(rpp: dict) -> Host:
-    """Converts a create request to a Host."""
-    validate_request_schema("host.create", rpp)
-    host_rpp = parse_rpp(RPPHost, rpp)
+def rpp_to_model(rpp: dict, extensions: tuple[str, ...] = ()) -> Host:
+    """Converts a create request to a Host, with the members the offered `extensions` add."""
+    validate_schema("host.create", rpp, extensions)
+    HOST_MEMBERS.check(rpp, extensions)    # before step 2: an extension's refusal is not a broken profile constraint
+    validate_request_schema("host.create", rpp, extensions)
+    rest, held = HOST_MEMBERS.split(rpp, "host.create", extensions)
+    host_rpp = parse_rpp(RPPHost, rest)
     reject_set(status=host_rpp.status)
     host = rpp_host_to_model(host_rpp)
     require_own_ns(host_rpp)
+    host.extensions = held
     return host
 
 
@@ -85,13 +92,14 @@ def _statuses_to_rpp(host: Host) -> list[RPPStatus]:
     ]
 
 
-def model_to_rpp(host: Host) -> dict:
-    """Converts a Host to its read representation."""
+def model_to_rpp(host: Host, extensions: tuple[str, ...] = ()) -> dict:
+    """Converts a Host to its read representation, with the members the offered `extensions` add."""
     host_dict = RPPHost(
         hostName=host.name,
         provMetadata=prov_metadata.model_to_rpp(host),
         status=_statuses_to_rpp(host),
         dns=_dns_to_rpp(host),
     ).to_rpp()
-    validate_schema("host.read", host_dict)
+    host_dict.update(HOST_MEMBERS.to_rpp(host.extensions, "host.read", extensions))
+    validate_schema("host.read", host_dict, extensions)
     return host_dict

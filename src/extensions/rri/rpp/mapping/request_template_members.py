@@ -1,7 +1,6 @@
 """The request templates of a registrar: the members the rri extension adds to an organisation (`generalRequestTemplate` and
 `abuseTemplate`, docs/rri/rri-extension.md). They are read only, and not references to request contacts: a registrar's template has no
 handle."""
-from core.model.organisation.organisation import Organisation
 from extensions.rri.core.model.registrar_request_templates import RegistrarRequestTemplates, RequestTemplate
 from extensions.rri.core.ports.rri_gateways import EXTENSION_ID
 
@@ -20,9 +19,8 @@ class RequestTemplateMembers:
     extension_id = EXTENSION_ID
     members = ("generalRequestTemplate", "abuseTemplate")
 
-    def to_rpp(self, organisation: Organisation) -> dict:
+    def to_rpp(self, held: RegistrarRequestTemplates | None) -> dict:
         """The templates of the organisation, those it has."""
-        held = organisation.extensions.get(EXTENSION_ID)
         if not isinstance(held, RegistrarRequestTemplates):
             return {}
         templates = {"generalRequestTemplate": held.general_request, "abuseTemplate": held.abuse}

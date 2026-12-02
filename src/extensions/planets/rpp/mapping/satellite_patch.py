@@ -15,7 +15,7 @@ def _member(operation: RPPPatchOperation, extensions) -> str:
     if operation.match is not None:
         raise ValueError("'match' selects an element of an array, and no member of a satellite is one")
     member = operation.path[1:] if operation.path.startswith("/") else operation.path
-    if member not in (*CHANGEABLE, *SATELLITE_MEMBERS.members(extensions)):
+    if member not in (*CHANGEABLE, *SATELLITE_MEMBERS.members("satellite.update", extensions)):
         raise ValueError(f"Path '{operation.path}' cannot be changed")
     return member
 
@@ -39,4 +39,4 @@ def rpp_to_model(rpp: list, extensions: tuple[str, ...] = ()) -> SatelliteChange
         cleared.discard(member)
     return SatelliteChanges(
         orbitalPeriod=values.get("orbitalPeriod"), cleared=frozenset(cleared & {"orbitalPeriod"}),
-        extensions=SATELLITE_MEMBERS.changes(values, cleared, extensions))
+        extensions=SATELLITE_MEMBERS.changes(values, cleared, "satellite.update", extensions))

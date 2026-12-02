@@ -9,22 +9,16 @@ from core.model.domain.domain_idn import DomainIdn
 from core.model.domain.domains import ContactReference, Domain, HostAttr, NS
 from core.model.domain.key_data import KeyData
 from core.model.domain.zone_record import ZoneRecord
+from core.model.shared.extension_values import ExtensionValues
 from registry_adapter.rri.commands.shared.rri_time import utc_time, utc_time_of_text
+from registry_adapter.rri.member_hooks import MemberHooks
 from registry_adapter.rri.statuses import rgp_status, status_labels
 from registry_adapter.rri.xml.generated import dnsentry_5_0 as dns
 from registry_adapter.rri.xml.generated.contact_5_0 import RoleType
 from registry_adapter.rri.xml.generated.domain_5_0 import ContactType, InfoData, StatusType
 
+# Every holder is a registrant (gap Q1). The other roles of RRI are those of extensions (`MEMBERS["domainName"]`).
 REGISTRANT = "registrant"
-
-GENERAL_REQUEST = "generalRequest"
-
-ABUSE = "abuse"
-
-# RPP contact label ↔ RRI role. Every holder is a registrant (gap Q1).
-ROLES = {REGISTRANT: RoleType.HOLDER, GENERAL_REQUEST: RoleType.GENERALREQUEST, ABUSE: RoleType.ABUSECONTACT}
-
-LABELS = {role: label for label, role in ROLES.items()}
 
 AUTH_INFO1 = "authInfo1"
 
@@ -33,23 +27,34 @@ AUTH_INFO1 = "authInfo1"
 UNKNOWN_SPONSOR = "unknown"
 
 
+def _field_key(value):
+    """A field an extension states in the form a comparison looks at: a contact by role and handle in upper case, as the
+    registry stores it, a list without its order."""
+    if isinstance(value, list):
+        return tuple(sorted((_field_key(item) for item in value), key=repr))
+    if isinstance(value, ContactType):
+        return "contact", str(getattr(value.role, "value", value.role)), (value.value or "").upper()
+    return repr(value)
+
+
 @dataclass(kw_only=True)
 class DomainState:
-    """The full state of a domain as RRI writes it: holders, the REQUEST contacts and the DNS data."""
+    """The full state of a domain as RRI writes it: holders, the DNS data, and the fields the extensions state
+    (`extension_fields`, by the names of the command's fields: the REQUEST contacts of the rri extension are `contact`)."""
     holders: list[str] = field(default_factory=list)
-    general_request: str | None = None
-    abuse: str | None = None
     nameservers: list[HostAttr] = field(default_factory=list)
     records: list[ZoneRecord] = field(default_factory=list)
     keys: list[KeyData] = field(default_factory=list)
+    extension_fields: dict = field(default_factory=dict)
 
     def contacts(self) -> list[ContactType]:
-        contacts = [ContactType(value=holder, role=RoleType.HOLDER) for holder in self.holders]
-        if self.general_request:
-            contacts.append(ContactType(value=self.general_request, role=RoleType.GENERALREQUEST))
-        if self.abuse:
-            contacts.append(ContactType(value=self.abuse, role=RoleType.ABUSECONTACT))
-        return contacts
+        holders = [ContactType(value=holder, role=RoleType.HOLDER) for holder in self.holders]
+        return holders + list(self.extension_fields.get("contact", []))
+
+    def fields(self, ace: str) -> dict:
+        """The fields of CREATE, UPDATE, CHHOLDER and CHPROV that state the domain: the extensions', the contacts and the DNS
+        data."""
+        return {**self.extension_fields, "contact": self.contacts(), "dnsentry": self.dnsentries(ace)}
 
     def dnsentries(self, ace: str) -> list:
         owner = f"{ace}."
@@ -78,7 +83,8 @@ class DomainState:
         def upper(value):
             return value.upper() if value else value
         return (
-            sorted(h.upper() for h in self.holders), upper(self.general_request), upper(self.abuse),
+            sorted(h.upper() for h in self.holders),
+            sorted((name, _field_key(value)) for name, value in self.extension_fields.items()),
             sorted((h.id.lower(), tuple(sorted(h.ipv4 or [])), tuple(sorted(h.ipv6 or []))) for h in self.nameservers),
             sorted((r.owner.lower(), r.type, r.address or "", r.preference or 0, (r.exchange or "").lower())
                    for r in self.records),
@@ -107,26 +113,24 @@ def domain_names(name: str) -> dict:
 
 
 def state_of(domain_name: str, *, registrants: list[str], contacts: list[tuple[str, str]], ns: NS | None,
-             records: list[ZoneRecord] | None, dns_sec: DnsSec | None) -> DomainState:
-    """The state of a domain from the model: registrants, and the other contacts as (label, id)."""
-    state = DomainState(holders=list(registrants))
+             records: list[ZoneRecord] | None, dns_sec: DnsSec | None, extension_fields: dict | None = None) -> DomainState:
+    """The state of a domain from the model: registrants, the other contacts as (label, id), of which RRI holds the further
+    registrants only, and the fields the extensions state."""
+    state = DomainState(holders=list(registrants), extension_fields=dict(extension_fields or {}))
     for label, contact_id in contacts:
         if label == REGISTRANT:
             state.holders.append(contact_id)
-        elif label == GENERAL_REQUEST:
-            state.general_request = contact_id
-        elif label == ABUSE:
-            state.abuse = contact_id
     state.nameservers = list((ns.host_attrs if ns else None) or [])
     state.records = list(records or [])
     state.keys = list((dns_sec.key_data if dns_sec else None) or [])
     return state
 
 
-def state_of_domain(domain: Domain) -> DomainState:
+def state_of_domain(domain: Domain, members: MemberHooks | None = None) -> DomainState:
+    """The state of a domain of the model, with the fields the hooks of the extensions (`members`) state of its values."""
     contacts = [(label, contact.id) for contact in domain.contacts or [] for label in contact.types]
     return state_of(domain.name, registrants=[], contacts=contacts, ns=domain.ns, records=domain.records,
-                    dns_sec=domain.dnsSEC)
+                    dns_sec=domain.dnsSEC, extension_fields=members.fields(domain.extensions) if members else None)
 
 
 def _datetime(value) -> str | None:
@@ -171,13 +175,12 @@ def _dns_from_rri(entries, domain_name: str):
     return ns, records or None, DnsSec(key_data=keys) if keys else None
 
 
-def domain_from_rri(data: InfoData, lgr: str | None) -> Domain:
+def domain_from_rri(data: InfoData, lgr: str | None, members: MemberHooks | None = None) -> Domain:
     """A domain from its INFO. The RPP name is the A-label; the U-label is shown where an LGR is configured. A
-    registration date given as `before …` is unknown, and RRI never shows an AuthInfo, only when it expires."""
-    contacts = [ContactReference(id=contact.handle.value, types=[LABELS[contact.role]])
-                for contact in data.contact if contact.role in LABELS and contact.handle is not None]
-    # The first registrant is the one RPP shows as `registrant`: holders first.
-    contacts.sort(key=lambda contact: contact.types != [REGISTRANT])
+    registration date given as `before …` is unknown, and RRI never shows an AuthInfo, only when it expires. The holders are
+    the registrants, and the hooks of the extensions (`members`) read what they add (the REQUEST contacts)."""
+    contacts = [ContactReference(id=contact.handle.value, types=[REGISTRANT])
+                for contact in data.contact if contact.role == RoleType.HOLDER and contact.handle is not None]
     ns, records, dns_sec = _dns_from_rri(data.dnsentry, data.ace or data.handle)
     registration = data.registration_date
     name = (data.ace or data.handle).lower()
@@ -198,6 +201,7 @@ def domain_from_rri(data: InfoData, lgr: str | None) -> Domain:
         upDate=_datetime(data.changed),
         clID=data.reg_acc.reg_acc_id if data.reg_acc else UNKNOWN_SPONSOR,
         carried_over={AUTH_INFO1: _datetime(data.auth_info1)} if data.auth_info1 else {},
+        extensions=members.read(data) if members else ExtensionValues(),
     )
 
 

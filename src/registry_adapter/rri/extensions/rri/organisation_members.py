@@ -16,13 +16,16 @@ def _template(entry) -> RequestTemplate | None:
     return RequestTemplate(uri_template=entry.uri_template.value, up_date=utc_time(entry.changed) if entry.changed else None)
 
 
-def organisation_members(data) -> RegistrarRequestTemplates:
-    """The request templates of a RegAcc, from the `contact` entries of its regacc INFO by role."""
-    by_role = {}
-    for entry in data.contact:
-        by_role.setdefault(entry.role, entry)
-    return RegistrarRequestTemplates(general_request=_template(by_role.get(RoleType.GENERALREQUEST)),
-                                     abuse=_template(by_role.get(RoleType.ABUSECONTACT)))
+class OrganisationMembers:
+    """The hook of the rri extension for `organisation` (`MEMBERS`)."""
+
+    def read(self, data) -> RegistrarRequestTemplates:
+        """The request templates of a RegAcc, from the `contact` entries of its regacc INFO by role."""
+        by_role = {}
+        for entry in data.contact:
+            by_role.setdefault(entry.role, entry)
+        return RegistrarRequestTemplates(general_request=_template(by_role.get(RoleType.GENERALREQUEST)),
+                                         abuse=_template(by_role.get(RoleType.ABUSECONTACT)))
 
 
-ORGANISATION_MEMBERS = organisation_members
+ORGANISATION_MEMBERS = OrganisationMembers()

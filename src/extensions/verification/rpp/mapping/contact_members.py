@@ -1,6 +1,5 @@
 """The verification information of a contact: the member the verification extension adds to it (`verifications`,
 docs/extensions/verification-extension.md). The model holds it as the `ContactVerifications` of the extension's entry of `Contact.extensions`."""
-from core.model.contact.contacts import Contact
 from extensions.verification.core.model.contact_verifications import ContactVerifications
 from extensions.verification.core.extension_id import EXTENSION_ID
 from extensions.verification.rpp.mapping import verification_information
@@ -14,14 +13,12 @@ class ContactVerificationMembers:
     members = (MEMBER,)
     array_members = (MEMBER,)
 
-    def to_model(self, present: dict) -> dict:
+    def to_model(self, present: dict) -> ContactVerifications:
         """The records a request states; a request without the member states none, which removes the stored ones."""
-        records = [verification_information.rpp_to_model(entry) for entry in present.get(MEMBER) or []]
-        return {EXTENSION_ID: ContactVerifications(blocks=records)}
+        return ContactVerifications(blocks=[verification_information.rpp_to_model(entry) for entry in present.get(MEMBER) or []])
 
-    def to_rpp(self, contact: Contact) -> dict:
+    def to_rpp(self, held: ContactVerifications | None) -> dict:
         """The records a contact has (none: no member)."""
-        held = contact.extensions.get(EXTENSION_ID)
         if not isinstance(held, ContactVerifications) or not held.blocks:
             return {}
         return {MEMBER: [verification_information.model_to_dto(record).to_rpp() for record in held.blocks]}

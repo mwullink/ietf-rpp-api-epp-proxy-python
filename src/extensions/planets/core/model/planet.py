@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
-from typing import Mapping, Optional
+from typing import Optional
 
 from core.model.shared.common import ProvisioningObject
+from core.model.shared.extension_values import ExtensionValues
 
 PLANET_TYPES = ("rocky", "gas-giant", "ice-giant")
 
@@ -19,4 +20,4 @@ class Planet(ProvisioningObject):
     mass: Optional[float] = None
     satellites: tuple[str, ...] = ()
     pending_transfer: bool = False
-    extensions: Mapping[str, object] = field(default_factory=dict)
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)

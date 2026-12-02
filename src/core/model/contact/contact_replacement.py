@@ -5,6 +5,7 @@ from core.model.contact.address import Address
 from core.model.contact.contacts import ContactType
 from core.model.contact.localized_postal_info import LocalizedPostalInfo
 from core.model.shared.common import AuthInfo
+from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -30,4 +31,4 @@ class ContactReplacement:
     status_reasons: Dict[str, str] = field(default_factory=dict)
     authInfo: Optional[AuthInfo] = None
     unchanged: FrozenSet[str] = frozenset()
-    extensions: Dict[str, object] = field(default_factory=dict)
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)

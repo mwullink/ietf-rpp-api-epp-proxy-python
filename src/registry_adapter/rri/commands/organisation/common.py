@@ -4,9 +4,8 @@ import re
 
 from core.model.contact.address import Address
 from core.model.organisation.organisation import Organisation
-from core.model.shared.extension_values import ExtensionValues
-from registry_adapter.rri.extension_part import hooks
 from registry_adapter.rri.commands.shared.rri_time import utc_time
+from registry_adapter.rri.member_hooks import MemberHooks
 from registry_adapter.rri.xml.generated import regacc_5_0 as rri
 
 logger = logging.getLogger(__name__)
@@ -78,5 +77,5 @@ def organisation_from_rri(data: rri.InfoData, parts) -> Organisation:
         name=data.name.value, address=_address(data.postal),
         phones=_numbers(data.phone, "phone"), faxes=_numbers(data.fax, "fax"),
         email=data.email.value, urls=_urls(data.url),
-        extensions=ExtensionValues({extension_id: members(data) for extension_id, members in hooks(parts, "organisation").items()}),
+        extensions=MemberHooks(parts, "organisation").read(data),
     )

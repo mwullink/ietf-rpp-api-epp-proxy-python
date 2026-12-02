@@ -247,6 +247,6 @@ def model_to_rpp(contact: Contact, extensions: tuple[str, ...] = ()) -> dict:
         contactInfo=_card_to_rpp(contact),
         authInfo=auth_info.model_to_rpp(contact.authInfo),
     ).to_rpp()
-    contact_dict.update(CONTACT_MEMBERS.to_rpp(contact, "contact.read", extensions))
+    contact_dict.update(CONTACT_MEMBERS.to_rpp(contact.extensions, "contact.read", extensions))
     validate_schema("contact.read", contact_dict, extensions)
     return contact_dict

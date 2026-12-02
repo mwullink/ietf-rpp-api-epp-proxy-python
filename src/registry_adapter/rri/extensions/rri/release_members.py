@@ -4,7 +4,7 @@ from extensions.rri.core.model.keep_nameservers import KeepNameservers
 
 
 class ReleaseMembers:
-    """The hook of the rri extension for `releaseProcess.create` (`MEMBERS`)."""
+    """The hook of the rri extension for `releaseProcess` (`MEMBERS`)."""
 
     def fields(self, held: KeepNameservers) -> dict:
         """The fields of TRANSIT that state the Keep Name Servers."""

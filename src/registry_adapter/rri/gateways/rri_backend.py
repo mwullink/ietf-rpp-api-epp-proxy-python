@@ -16,7 +16,7 @@ class RriBackend:
                  extension_parts: list[RriExtensionPart] = ()):
         self.rri_client = rri_client
         self.profile = profile
-        self.domains = RriDomainGateway(rri_client, lgr)
+        self.domains = RriDomainGateway(rri_client, lgr, extension_parts)
         self.contacts = RriContactGateway(rri_client, extension_parts)
         self.hosts = RriHostGateway()
         self.messages = RriMessageGateway(rri_client, extension_parts)

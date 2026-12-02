@@ -5,6 +5,7 @@ from core.model.domain.dns_sec import DnsSec
 from core.model.domain.domains import ContactReferenceNew, NS
 from core.model.domain.zone_record import ZoneRecord
 from core.model.shared.common import AuthInfo
+from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -15,7 +16,8 @@ class DomainReplacement:
     `contacts` are the roles other than the registrant, and further registrants where a backend holds several.
     `status` holds client statuses only, the server's are not the client's to replace. `unchanged` names the members
     the replacement does not state, which stay as they are stored: a data element with onDemand Visibility the request
-    did not include.
+    did not include. `extensions` holds a typed object per extension whose members the request restates (an omitted
+    member is its empty value); an extension without an entry is not restated, and the backend keeps what it holds of it.
     """
     name: str
     ns: Optional[NS] = None
@@ -27,3 +29,4 @@ class DomainReplacement:
     status_reasons: Dict[str, str] = field(default_factory=dict)
     authInfo: Optional[AuthInfo] = None
     unchanged: FrozenSet[str] = frozenset()
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)

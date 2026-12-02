@@ -6,6 +6,7 @@ from core.model.domain.dns_sec import DnsSec
 from core.model.domain.domain_idn import DomainIdn
 from core.model.domain.zone_record import ZoneRecord
 from core.model.shared.common import AuthInfo, Process, ProvisioningObject
+from core.model.shared.extension_values import ExtensionValues
 
 @dataclass(kw_only=True)
 class HostObj:
@@ -52,6 +53,8 @@ class Domain(ProvisioningObject):
     # What the backend holds of the domain beyond the model, which its adapter needs for a later command (such as
     # whether RRI holds an AuthInfo1). Opaque to everything but the adapter that read it, and never shown.
     carried_over: Optional[Any] = None
+    # What the extensions add to a domain: a typed object of the extension's own core per extension id.
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)
     
     def update(self, obj):
         super().update(obj)

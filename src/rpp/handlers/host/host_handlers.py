@@ -3,7 +3,7 @@ from connexion import request
 from core.flows.host.host_flows import create_host, patch_host, replace_host
 from core.result.error_response import ErrorResponse
 from rpp.handlers.shared.requested_elements import requested_elements
-from rpp.http.context import get_backend
+from rpp.http.context import get_backend, request_profile, response_profile
 from rpp.http.headers import client_transaction_id, generate_rpp_response_headers
 from rpp.http.operation import map_request, require_empty_body, rpp_operation
 from rpp.http.problem import raise_registry_error
@@ -15,7 +15,7 @@ OBJECT = "host"
 
 def _host_output(host, requested):
     """The host as a response shows it: with the onDemand data elements the request includes."""
-    return include_elements.visible(OBJECT, hosts.model_to_rpp(host), requested)
+    return include_elements.visible(OBJECT, hosts.model_to_rpp(host, response_profile().extensions), requested)
 
 
 def _mutation_response(result, success_status, requested, extra_headers=None):
@@ -55,7 +55,7 @@ def hosts_availability(hostName):
 @rpp_operation
 def hosts_create(body):
     requested = requested_elements(OBJECT)
-    host = map_request(hosts.rpp_to_model, body)
+    host = map_request(hosts.rpp_to_model, body, request_profile().extensions)
     result = create_host(get_backend(), host, client_transaction_id())
     return _mutation_response(result, 201, requested, {"Location": f"{str(request.url).rstrip('/')}/{host.name}"})
 
@@ -72,18 +72,19 @@ def hosts_read(hostName):
 @rpp_operation
 def hosts_update(hostName, body):
     requested = requested_elements(OBJECT)
-    wanted = map_request(host_replacement.rpp_to_model, hostName, body)
+    wanted = map_request(host_replacement.rpp_to_model, hostName, body, request_profile().extensions)
     return _mutation_response(replace_host(get_backend(), wanted, client_transaction_id()), 200, requested)
 
 
 @rpp_operation
 def hosts_updatePartial(hostName, body):
     requested = requested_elements(OBJECT)
-    update = map_request(host_patch.rpp_to_model, hostName, body)
+    update = map_request(host_patch.rpp_to_model, hostName, body, request_profile().extensions)
 
     def wanted_from_current(current):
         return map_request(
-            host_patch.rpp_to_model_with_current, hostName, body, hosts.model_to_rpp(current),
+            host_patch.rpp_to_model_with_current, hostName, body,
+            hosts.model_to_rpp(current, request_profile().extensions), request_profile().extensions,
         )
 
     return _mutation_response(patch_host(get_backend(), hostName, update, wanted_from_current, client_transaction_id()), 200, requested)

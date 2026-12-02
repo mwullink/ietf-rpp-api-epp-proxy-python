@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
-from typing import Mapping, Optional
+from typing import Optional
+
+from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -8,4 +10,4 @@ class SatelliteChanges:
     `extensions` is as for `PlanetChanges`."""
     orbitalPeriod: Optional[float] = None
     cleared: frozenset[str] = frozenset()
-    extensions: Mapping[str, object] = field(default_factory=dict)
+    extensions: ExtensionValues = field(default_factory=ExtensionValues)
