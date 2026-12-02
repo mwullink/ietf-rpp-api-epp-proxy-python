@@ -6,9 +6,9 @@
 - [x] 3. Layer 2: `epp/extensions/__init__.py` (`PARTS = {}`), `epp/extension_part.py`, `member_hook.py`, `member_hooks.py`; gateways call hooks on create/info/update of domain, contact, host; 501 when the server lacks a part's EPP extension; `EppBackend.extension()`; login URIs and ns prefixes of the parts; warning at connect.
 - [x] 4. main.py composition; import-linter contracts (epp layers, generic-not-extensions).
 - [x] 5. Unit tests with a fake part (tests only).
-- [~] 6. Docs: architecture.project.md; note on #284.
-- [ ] 7. Checks: lint-imports, unit, smoke (epp-docker), MTEST not needed (no rri/core... core changes -> MTEST check per process step 4).
-- [ ] 8. PR.
+- [x] 6. Docs: architecture.project.md; note on #284.
+- [x] 7. Checks: lint-imports 47 kept; unit 3549 passed (+22 new, run separately; one fix: core named EPP in a docstring); MTEST reachable (one-case check passed), smoke 251 passed / 581 skipped incl. MTEST.
+- [~] 8. Draft PR.
 
 ## Decisions (maintainer, 2026-12-02)
 - Mapping and login URIs are code only; a part's EPP extension brings a default prefix that `rpp_epp_ns_map` overrides.
