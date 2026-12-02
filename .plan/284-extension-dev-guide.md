@@ -14,6 +14,6 @@ Branch `284-extension-dev-guide` (worktree `.claude/worktrees/284`), from main 4
 
 ## Tasks
 - [x] Colour test extension, wire test, excerpt test
-- [~] docs/dev guide, documentation.md rule, documentation.project.md, AGENTS.md row, architecture.project.md links
-- [ ] Checks: lint-imports, unit tests, smoke suite
+- [x] docs/dev guide, documentation.md rule, documentation.project.md, AGENTS.md row, architecture.project.md links
+- [~] Checks: lint-imports (47 kept), unit tests (3617 passed), smoke suite. No change to src/, so no MTEST run (step 4)
 - [ ] Draft PR

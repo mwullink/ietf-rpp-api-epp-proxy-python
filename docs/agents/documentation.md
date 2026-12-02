@@ -9,6 +9,10 @@
   project go in `<area>.project.md`. A rule with both parts is split: the principle
   goes in the generic file, the specifics in the project file. **If unsure whether
   a rule is generic or project-specific, ask the user.**
+- **Developer guides follow the mechanisms they walk through.** A change to a
+  mechanism that a guide in `docs/dev/` walks through updates the guide in the
+  same change. A guide links to the rules instead of repeating them, and its
+  worked examples are real code, checked against the guide where the project can.
 - **One home per fact.** Link to it rather than repeating it.
 - **Keep the entry file short.** `Agents.md` carries only the working agreement and
   the documentation map. Content for one area belongs in that area's file.

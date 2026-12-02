@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/test/colour-extension.schema.json",
+  "title": "RPP Colour test extension",
+  "description": "Adds the member colour to a domain name, a contact and a host. The worked example of docs/dev/writing-an-extension.md.",
+  "rpp:extension": {
+    "name": "RPP Colour",
+    "id": "org.example.colour",
+    "version": "1.0",
+    "objects": []
+  },
+  "rpp:extends": {
+    "#/$defs/domainName.create": "#/$defs/ext.colour.domainName.create",
+    "#/$defs/domainName.read": "#/$defs/ext.colour.domainName.read",
+    "#/$defs/domainName.update": "#/$defs/ext.colour.domainName.update",
+    "#/$defs/contact.create": "#/$defs/ext.colour.contact.create",
+    "#/$defs/contact.read": "#/$defs/ext.colour.contact.read",
+    "#/$defs/contact.update": "#/$defs/ext.colour.contact.update",
+    "#/$defs/host.create": "#/$defs/ext.colour.host.create",
+    "#/$defs/host.read": "#/$defs/ext.colour.host.read",
+    "#/$defs/host.update": "#/$defs/ext.colour.host.update"
+  },
+  "$defs": {
+    "ext.colour.domainName.create": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.domainName.read": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.domainName.update": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.contact.create": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.contact.read": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.contact.update": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.host.create": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.host.read": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ext.colour.host.update": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
