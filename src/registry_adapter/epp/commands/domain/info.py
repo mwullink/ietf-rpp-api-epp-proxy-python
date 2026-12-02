@@ -4,19 +4,19 @@ from core.model.domain.domains import ContactReference, Domain
 from core.model.shared.common import AuthInfo
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
-from registry_adapter.epp.commands.domain.common import (
-    dns_sec_from_epp, idn_from_epp, missing_extension, ns_from_epp, rgp_status_of,
-)
+from registry_adapter.epp.commands.domain.common import ns_from_epp
 from registry_adapter.epp.commands.shared.epp_core import get_epp_error_response
 from registry_adapter.epp.commands.shared.epp_response import (
-    cl_trid, epp_datetime, find_extension, find_res_data, parse_epp_response_header, status_reasons,
+    cl_trid, epp_datetime, find_res_data, parse_epp_response_header, status_reasons,
 )
+from registry_adapter.epp.epp_extensions import idn, rgp, sec_dns
+from registry_adapter.epp.epp_extensions.missing_extension import missing_extension
+from registry_adapter.epp.epp_extensions.rgp import RGP
 from registry_adapter.epp.idn_tables import IdnTables
-from registry_adapter.epp.session.epp_client import EPPClient, RGP_EXTENSION
+from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated.domain_1_0 import CreData, InfData, Info, InfoNameType
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
-from registry_adapter.epp.xml.generated.rgp_1_0 import InfData as RgpInfData
 
 
 def domain_info(domainname: str, rpp_cl_trid: str) -> Epp:
@@ -79,9 +79,9 @@ def parse_domain_response(
         ns=ns,
         authInfo=authInfo,
         contacts=contacts,
-        dnsSEC=dns_sec_from_epp(epp),
-        idn=idn_from_epp(epp, idn_tables),
-        rgpStatus=rgp_status_of(find_extension(epp, RgpInfData)),
+        dnsSEC=sec_dns.read(epp),
+        idn=idn.read(epp, idn_tables),
+        rgpStatus=rgp.read(epp),
         subordinateHosts=(getattr(data, "host", None) or None) if data else None,
     )
     return OperationResponse(payload=domain, **header)
@@ -118,7 +118,7 @@ def epp_domains_RestoreInfo(epp_client: EPPClient, domain_name: str, client_tran
     Returns:
         OperationResponse[Domain]: The domain, with its RGP statuses.
     """
-    missing = missing_extension(epp_client, RGP_EXTENSION, "A restore", True, client_transaction_id)
+    missing = missing_extension(epp_client, RGP, "A restore", True, client_transaction_id)
     if missing:
         return missing
     return epp_domains_Info(

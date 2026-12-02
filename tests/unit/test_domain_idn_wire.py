@@ -3,7 +3,8 @@ import pytest
 from core.session.session_pool import SessionPool
 from registry_adapter.epp.idn_tables import IdnTables
 from tests.helper.profiles import EPP_PROFILE
-from registry_adapter.epp.session.epp_client import IDN_EXTENSION, SEC_DNS_EXTENSION
+from registry_adapter.epp.epp_extensions.idn import IDN
+from registry_adapter.epp.epp_extensions.sec_dns import SEC_DNS
 from rpp.http.app import create_app
 from tests.helper.epp_backends import epp_backends
 from tests.helper.fake_epp_client import FakeEppClient
@@ -13,7 +14,7 @@ NAME = "xn--bcher-kva.example"
 
 TABLES = IdnTables({"latn-1.0": "de"})
 
-IDN_SERVER = (SEC_DNS_EXTENSION, IDN_EXTENSION)
+IDN_SERVER = (SEC_DNS.uri, IDN.uri)
 
 IDN_BODY = {"@type": "domainName", "name": NAME, "uName": "bücher.example", "lgr": "latn-1.0"}
 
@@ -65,7 +66,7 @@ def test_create_sends_the_idn_and_reads_it_back():
 
 
 def test_create_with_an_idn_on_a_server_without_the_extension_is_a_501_unimplemented_extension():
-    http, clients = setup(extensions=(SEC_DNS_EXTENSION,))
+    http, clients = setup(extensions=(SEC_DNS.uri,))
 
     response = http.post("/domainNames", json=IDN_BODY, headers=BODY_HEADERS)
 

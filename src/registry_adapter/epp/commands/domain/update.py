@@ -1,46 +1,21 @@
-import base64
 from typing import Union
 
-from core.model.domain.dns_sec import DnsSec
 from core.model.domain.domains import DomainUpdate
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
-from registry_adapter.epp.commands.domain.common import missing_extension, ns_type
+from registry_adapter.epp.commands.domain.common import ns_type
 from registry_adapter.epp.commands.shared.epp_core import get_epp_error_response
 from registry_adapter.epp.commands.shared.epp_response import cl_trid, parse_epp_response_header
-from registry_adapter.epp.session.epp_client import EPPClient, SEC_DNS_EXTENSION
+from registry_adapter.epp.epp_extensions import sec_dns
+from registry_adapter.epp.epp_extensions.missing_extension import missing_extension
+from registry_adapter.epp.epp_extensions.sec_dns import SEC_DNS
+from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated.domain_1_0 import (
     AddRemType, AuthInfoChgType, ChgType, ContactAttrType, ContactType, StatusType, StatusValueType, Update,
 )
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ExtAnyType, ReadWriteType
 from registry_adapter.epp.xml.generated.eppcom_1_0 import PwAuthInfoType
-from registry_adapter.epp.xml.generated.sec_dns_1_1 import (
-    DsDataType, DsOrKeyType, KeyDataType, RemType as SecdnsRemType, Update as SecdnsUpdateType,
-)
-
-
-def _ds_data(dns_sec: DnsSec) -> list[DsDataType]:
-    return [
-        DsDataType(key_tag=ds.keyTag, alg=ds.algorithm, digest_type=ds.digestType, digest=bytes.fromhex(ds.digest))
-        for ds in dns_sec.ds_data or []
-    ]
-
-
-def _key_data(dns_sec: DnsSec) -> list[KeyDataType]:
-    return [
-        KeyDataType(flags=key.flags, protocol=key.protocol, alg=key.algorithm, pub_key=base64.b64decode(key.publicKey))
-        for key in dns_sec.key_data or []
-    ]
-
-
-def _sec_dns_update(add: DnsSec | None, remove: DnsSec | None) -> SecdnsUpdateType | None:
-    if not (add or remove):
-        return None
-    return SecdnsUpdateType(
-        add=DsOrKeyType(ds_data=_ds_data(add), key_data=_key_data(add)) if add else None,
-        rem=SecdnsRemType(ds_data=_ds_data(remove), key_data=_key_data(remove)) if remove else None,
-    )
 
 
 def _status_types(labels: list[str] | None, reasons: dict[str, str] | None = None) -> list[StatusType]:
@@ -110,11 +85,11 @@ def domain_update(domain_update: DomainUpdate, rpp_cl_trid: str) -> Epp:
             chg.auth_info = AuthInfoChgType(null="")
         update.chg = chg
 
-    sec_dns = _sec_dns_update(add.dnsSEC if add else None, remove.dnsSEC if remove else None)
+    sec_dns_update = sec_dns.update_element(add.dnsSEC if add else None, remove.dnsSEC if remove else None)
     return Epp(
         command=CommandType(
             update=ReadWriteType(other_element=update),
-            extension=ExtAnyType(other_element=[sec_dns]) if sec_dns else None,
+            extension=ExtAnyType(other_element=[sec_dns_update]) if sec_dns_update else None,
             cl_trid=rpp_cl_trid,
         )
     )
@@ -144,7 +119,7 @@ def epp_domains_Update(epp_client: EPPClient, domain_update: DomainUpdate, clien
         OperationResponse[Domain]: The response from the EPP server.
     """
     dns_sec = (domain_update.add and domain_update.add.dnsSEC) or (domain_update.remove and domain_update.remove.dnsSEC)
-    missing = missing_extension(epp_client, SEC_DNS_EXTENSION, "DNSSEC", dns_sec, client_transaction_id)
+    missing = missing_extension(epp_client, SEC_DNS, "DNSSEC", dns_sec, client_transaction_id)
     if missing:
         return missing
     eppxml = create_domain_update_xml(domain_update, client_request_id=client_transaction_id, ns_map=ns_map)

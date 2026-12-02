@@ -106,10 +106,10 @@ forbidden_modules = ["api_docs", "core.flows", "core.session", "main", "rpp", "s
 
 [[tool.importlinter.contracts]]
 id = "epp-layers"
-name = "Inside epp: gateways -> commands -> xml, session"
+name = "Inside epp: gateways -> commands -> session -> the EPP extensions -> xml"
 type = "layers"
 containers = ["registry_adapter.epp"]
-layers = ["gateways", "commands", "xml | session"]
+layers = ["gateways", "commands", "session", "epp_extensions", "xml"]
 
 [[tool.importlinter.contracts]]
 id = "epp-only-session-sends"
@@ -117,7 +117,7 @@ name = "Inside epp only session uses the transport"
 type = "forbidden"
 source_modules = [
     "registry_adapter.epp.commands", "registry_adapter.epp.gateways", "registry_adapter.epp.xml",
-    "registry_adapter.epp.contact_refusal", "registry_adapter.epp.refusals",
+    "registry_adapter.epp.contact_refusal", "registry_adapter.epp.refusals", "registry_adapter.epp.epp_extensions",
 ]
 forbidden_modules = ["registry_adapter.common.transport"]
 allow_indirect_imports = true

@@ -4,7 +4,8 @@ import pytest
 
 from core.session.session_pool import SessionPool
 from tests.helper.profiles import EPP_PROFILE
-from registry_adapter.epp.session.epp_client import RGP_EXTENSION, SEC_DNS_EXTENSION
+from registry_adapter.epp.epp_extensions.rgp import RGP
+from registry_adapter.epp.epp_extensions.sec_dns import SEC_DNS
 from rpp.http.app import create_app
 from tests.helper.epp_backends import epp_backends
 from tests.helper.fake_epp_client import FakeEppClient
@@ -66,7 +67,7 @@ def error_reply(code):
     return (False, str(code), epp_reply(code))
 
 
-def setup(*replies, extensions=(SEC_DNS_EXTENSION, RGP_EXTENSION)):
+def setup(*replies, extensions=(SEC_DNS.uri, RGP.uri)):
     clients = []
 
     def factory(username, password):
@@ -125,7 +126,7 @@ def test_request_errors_are_passed_on(epp_code, status, rpp_code):
 
 
 def test_server_without_rgp_is_a_501_without_epp():
-    http, clients = setup(update_reply(), extensions=(SEC_DNS_EXTENSION,))
+    http, clients = setup(update_reply(), extensions=(SEC_DNS.uri,))
     response = http.post(PROCESSES, json={"@type": "restoreProcess"}, headers=BODY_HEADERS)
     assert response.status_code == 501
     assert response.headers["RPP-Code"] == "02103"
@@ -216,7 +217,7 @@ def test_report_the_epp_compatibility_profile_refuses_is_a_422_with_the_profile(
 
 
 def test_report_on_server_without_rgp_is_a_501():
-    http, clients = setup(extensions=(SEC_DNS_EXTENSION,))
+    http, clients = setup(extensions=(SEC_DNS.uri,))
     response = http.put(LATEST, json=UPDATE, headers=BODY_HEADERS)
     assert response.status_code == 501
     assert response.headers["RPP-Code"] == "02103"
@@ -257,7 +258,7 @@ def test_read_of_unknown_domain_is_a_404():
 
 
 def test_read_on_server_without_rgp_is_a_501():
-    http, clients = setup(info_reply("pendingRestore"), extensions=(SEC_DNS_EXTENSION,))
+    http, clients = setup(info_reply("pendingRestore"), extensions=(SEC_DNS.uri,))
     response = http.get(LATEST, headers=HEADERS)
     assert response.status_code == 501
     assert response.headers["RPP-Code"] == "02103"
