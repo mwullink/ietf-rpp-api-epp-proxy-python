@@ -53,14 +53,23 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
 (`extensions.delegation_check` in `rpp_extensions`: maintainer must add it to the inventories outside git),
 `rri-preset.yaml`, `rri-strict-preset.yaml`, `docs/agents/*.project.md` where they list extensions, tests.
 
+## Decisions of the orchestrator (after the plan)
+- Plan approved with the structural changes. I write `.spec/delegation-check-extension.schema.json` from the spec's definitions
+  (done, assembled from the `<!-- definition -->` blocks) and add the extension to `test_extension_docs.py`.
+- Q1: one INFO then the UPDATE; `DelegationCheck` carries the typed core `Domain` (not an opaque `held`); `repeat` builds the state
+  with `state_of_domain` and the domain hooks; unit test that INFO -> state -> UPDATE fields equal what the INFO held.
+- Q2: `failed` from the raw RRI status. Q3: sponsor (case-insensitive) and state checks in the core flows.
+- Q4: non-sponsor case as registrar b (read and retry), selector-gated; dropped quietly where not available.
+- PR body tells the maintainer: inventories outside git need `extensions.delegation_check` in `rpp_extensions`.
+
 ## Tasks
-- [~] Plan, approval
-- [ ] Schema copy, extension package (core, rpp, register), `PARTS`, config, preset, contracts
-- [ ] RRI part: info, repeat, messages, gateways; remove the moved pieces from extensions/rri
-- [ ] Unit tests: flows, mapping, wire (read, create passing, failing 422, not failed 409/404, non-sponsor 403, messages)
-- [ ] Update affected existing tests (rri messages, presets wire, discovery, docs checks)
-- [ ] Integration cases `delegation_check_process`
-- [ ] Docs (*.project.md, README, config), checks: lint-imports, unit, MTEST reachability, smoke
+- [x] Plan, approval
+- [x] Schema copy, extension package (core, rpp, register), `PARTS`, config, preset, contracts
+- [x] RRI part: info, repeat, messages, gateways; remove the moved pieces from extensions/rri
+- [x] Unit tests: flows, mapping, wire (read, create passing, failing 422, not failed 409/404, non-sponsor 403, messages)
+- [x] Update affected existing tests (rri messages, presets wire, discovery, docs checks)
+- [x] Integration cases (not run yet) `delegation_check_process`
+- [~] Docs done; checks: lint-imports, unit, MTEST reachability, smoke
 - [ ] Draft PR
 
 ## Findings
