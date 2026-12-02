@@ -10,6 +10,7 @@ def delegation_check_from_rri(data: InfoData, members: MemberHooks) -> Delegatio
     """The domain of an INFO, with its delegation: failed in the registry's status `failed`, with `expire` as the deadline."""
     return DelegationCheck(
         domain=domain_from_rri(data, None, members),
+        sponsor_id=data.reg_acc.reg_acc_id if data.reg_acc else None,
         failed=data.status == StatusType.FAILED,
         deletion_deadline=utc_time(data.expire) if data.status == StatusType.FAILED and data.expire else None)
 

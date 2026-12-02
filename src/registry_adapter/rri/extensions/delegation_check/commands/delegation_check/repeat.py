@@ -3,7 +3,7 @@ from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
 from core.result.result_code import ResultCode
 from extensions.delegation_check.core.model.delegation_check import DelegationCheck
-from registry_adapter.rri.commands.domain.common import state_of_domain
+from registry_adapter.rri.commands.domain.common import no_dns_data, state_of_domain
 from registry_adapter.rri.commands.domain.update import rri_domain_update
 from registry_adapter.rri.commands.shared.rri_command import refused
 from registry_adapter.rri.member_hooks import MemberHooks
@@ -35,7 +35,7 @@ def rri_delegation_check_repeat(client, check: DelegationCheck, members: MemberH
     except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
         return refused(e.code, str(e), client_transaction_id)
     if not state.dnsentries(name):
-        return refused(ResultCode.UNIMPLEMENTED_OPTION, "A domain without DNS data cannot be expressed in RRI", client_transaction_id)
+        return no_dns_data(client_transaction_id)
     updated = rri_domain_update(client, name, state, client_transaction_id, codes=CODES, payload_of=_codes)
     if isinstance(updated, ErrorResponse):
         return updated
@@ -43,6 +43,6 @@ def rri_delegation_check_repeat(client, check: DelegationCheck, members: MemberH
     if failed:
         return ErrorResponse(code=ResultCode.PARAMETER_VALUE_POLICY_ERROR, msg="The delegation check failed",
                              server_transaction_id=updated.server_transaction_id, client_transaction_id=client_transaction_id,
-                             registry_code=sorted(failed)[0])
+                             registry_code=min(failed & set(PREDELEGATION_CODES), default=STATUS_FAILED_CODE))
     return OperationResponse(code=updated.code, msg=updated.msg, server_transaction_id=updated.server_transaction_id,
                              client_transaction_id=client_transaction_id)

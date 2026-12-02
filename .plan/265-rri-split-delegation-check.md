@@ -89,7 +89,8 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
   spec appendix says the registry refuses the UPDATE with a predelegation code (that holds for a connected domain,
   domain_update/test48). Implemented: a success whose messages hold 33300102900 or a predelegation code is a failed check (422
   02306, domain unchanged), plus the mapping of the codes in `CODES` for a refused UPDATE. The RRI appendix text of
-  docs/rri/rri-extension.md needs the correction by the spec writer (reported to the orchestrator).
+  docs/rri/rri-extension.md was corrected by the spec writer (8c9897f); d5389bb changed the generic Create text to allow changes of provMetadata
+  (the domain's `changed` date does change on MTEST, see below).
 - The group of the integration cases is `delegation_check`: `{random_name}` holds the group name and a handle is limited to 66
   characters (`delegation_check_process` gave 68).
 
@@ -103,3 +104,8 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
   `changed` date (provMetadata.upDate 20:45:56 before, 20:46:03 after), and not the deletion deadline (20:45:56 + 1 day, read before and
   after). test1 asserts the deadline is unchanged (capture), not upDate. testing.project.md corrected: the refusal 53300102912 holds for a
   connected domain; a failed domain's UPDATE is accepted.
+
+## Review round 1 (PR #293, head 45b9f1e)
+Done: sponsor_id explicit (None when the INFO has no regAcc; None + not failed answered by the state, None + failed 403), architecture
+note on the success-with-warnings detection, predelegation code preferred in the problem, glue/DNSKEY round trip asserted with written-out
+values, unrelated warning is a pass, `no_dns_data` shared in `rri/commands/domain/common.py`, unused test helper removed, PR body updated.

@@ -20,7 +20,11 @@ def _read(backend: RegistryBackend, name: str, client_transaction_id) -> Operati
     info = gateways.delegation_checks.info(name, client_transaction_id=client_transaction_id)
     if isinstance(info, ErrorResponse):
         return info
-    if info.payload.sponsor_id.lower() != backend.sponsor_id.lower():
+    check: DelegationCheck = info.payload
+    # A domain without a named sponsor that is not failed is answered by its state; a failed one cannot be verified.
+    if check.sponsor_id is None and not check.failed:
+        return info
+    if check.sponsor_id is None or check.sponsor_id.lower() != backend.sponsor_id.lower():
         return _error(ResultCode.AUTHORIZATION_ERROR, "Only the sponsoring client can use the delegation check of the domain name",
                       info, client_transaction_id)
     return info

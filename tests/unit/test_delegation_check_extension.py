@@ -25,7 +25,15 @@ URL = f"/domainNames/{NAME}/processes/delegationCheckProcesses"
 LATEST = f"{URL}/latest"
 BODY = {"@type": "delegationCheckProcess"}
 
-INFO_DATA = (REPLIES / "domain_info.xml").read_text()
+# The domain INFO of the adapter's tests, with an NS with glue (IPv4 and IPv6) and a DNSKEY added.
+GLUE = ('<dnsentry:dnsentry xsi:type="dnsentry:NS"><dnsentry:owner>rpp-exp-caa50f65.de.</dnsentry:owner><dnsentry:rdata>'
+        '<dnsentry:nameserver>ns1.rpp-exp-caa50f65.de</dnsentry:nameserver><dnsentry:address>192.0.2.53</dnsentry:address>'
+        '<dnsentry:addressV6>2001:db8::53</dnsentry:addressV6></dnsentry:rdata></dnsentry:dnsentry>'
+        '<dnsentry:dnsentry xsi:type="dnsentry:DNSKEY"><dnsentry:owner>rpp-exp-caa50f65.de.</dnsentry:owner><dnsentry:rdata>'
+        '<dnsentry:flags>257</dnsentry:flags><dnsentry:protocol>3</dnsentry:protocol><dnsentry:algorithm>13</dnsentry:algorithm>'
+        '<dnsentry:publicKey>AQAB</dnsentry:publicKey></dnsentry:rdata></dnsentry:dnsentry>')
+
+INFO_DATA = (REPLIES / "domain_info.xml").read_text().replace("<domain:registrationDate>", GLUE + "<domain:registrationDate>")
 
 
 def info(status="failed", expire="2026-12-31T10:15:00+01:00", regacc="DENIC-1000022"):
@@ -33,12 +41,9 @@ def info(status="failed", expire="2026-12-31T10:15:00+01:00", regacc="DENIC-1000
     data = INFO_DATA.replace("<domain:status>pendingCreate</domain:status>", f"<domain:status>{status}</domain:status>")
     if expire:
         data = data.replace("<domain:regAcc>", f"<domain:expire>{expire}</domain:expire><domain:regAcc>")
+    if regacc is None:      # a domain in its redemption period: no regAcc
+        data = re.sub(r"<domain:regAcc>.*?</domain:regAcc>", "", data, flags=re.S)
     return reply(data=data.replace("<domain:regAccId>DENIC-1000022<", f"<domain:regAccId>{regacc}<"))
-
-
-def commands(client):
-    """The RRI command of each request sent, by its name."""
-    return [re.search(r"<(?:domain:)?(info|update|transit)[ >]|<domain:(info|update)", text).group(0).strip("<") for text in client.sent]
 
 
 # the flows, over a gateway that is not RRI's
@@ -68,7 +73,7 @@ class FakeBackend:
 
 
 def check(sponsor="SPONSOR-1", failed=True):
-    return DelegationCheck(domain=Domain(name="a.example", clID=sponsor), failed=failed,
+    return DelegationCheck(domain=Domain(name="a.example", clID=sponsor), sponsor_id=sponsor, failed=failed,
                            deletion_deadline="2026-12-31T10:15:00.000000Z" if failed else None)
 
 
@@ -80,6 +85,18 @@ def test_the_sponsor_compares_without_case_before_the_state():
     assert read_delegation_check(other, "a.example", "c1").code == ResultCode.AUTHORIZATION_ERROR
     assert repeat_delegation_check(other, "a.example", "c1").code == ResultCode.AUTHORIZATION_ERROR
     assert other.gateway.repeats == []
+
+
+def test_a_failed_domain_without_a_named_sponsor_cannot_be_verified_and_one_that_is_not_failed_is_answered_by_its_state():
+    unnamed = FakeBackend(FakeGateway(check(sponsor=None)))
+    assert read_delegation_check(unnamed, "a.example", "c1").code == ResultCode.AUTHORIZATION_ERROR
+    assert repeat_delegation_check(unnamed, "a.example", "c1").code == ResultCode.AUTHORIZATION_ERROR
+    assert unnamed.gateway.repeats == []
+
+    redeemed = FakeBackend(FakeGateway(check(sponsor=None, failed=False)))
+    assert read_delegation_check(redeemed, "a.example", "c1").code == ResultCode.OBJECT_DOES_NOT_EXIST
+    assert repeat_delegation_check(redeemed, "a.example", "c1").code == ResultCode.OBJECT_STATUS_PROHIBITS_OPERATION
+    assert redeemed.gateway.repeats == []
 
 
 def test_a_repeat_of_a_domain_that_is_not_failed_repeats_nothing():
@@ -116,8 +133,21 @@ def test_the_state_of_the_update_is_what_the_info_held():
     # the DNS data: the same entries as the INFO's, so the UPDATE changes nothing
     again = state_of_domain(domain_from_rri(data, None, members), members)
     assert again.key() == state.key()
-    assert [e.owner for e in fields["dnsentry"]] == [e.value.owner if hasattr(e, "value") else e.owner for e in data.dnsentry]
-    assert len(fields["dnsentry"]) == len(data.dnsentry) == 3
+    # the DNS data, written out: the entries of the UPDATE are the ones of the INFO
+    owner = "rpp-exp-caa50f65.de."
+    entries = {type(e).__name__: e for e in fields["dnsentry"]}
+    assert len(fields["dnsentry"]) == 5 and sorted(entries) == ["A", "Aaaa", "Dnskey", "Mx", "Ns"]
+    ns = next(e for e in fields["dnsentry"] if type(e).__name__ == "Ns")
+    assert (ns.owner, ns.rdata.nameserver, ns.rdata.address, ns.rdata.address_v6) == (
+        owner, "ns1.rpp-exp-caa50f65.de", ["192.0.2.53"], ["2001:db8::53"])
+    key = next(e for e in fields["dnsentry"] if type(e).__name__ == "Dnskey")
+    assert (key.owner, key.rdata.flags, key.rdata.protocol, key.rdata.algorithm, key.rdata.public_key) == (owner, 257, 3, 13, b"\x01\x00\x01")
+    a = next(e for e in fields["dnsentry"] if type(e).__name__ == "A")
+    assert (a.owner, a.rdata.address) == (owner, "192.0.2.10")
+    aaaa = next(e for e in fields["dnsentry"] if type(e).__name__ == "Aaaa")
+    assert (aaaa.owner, aaaa.rdata.address) == ("www." + owner, "2001:db8::1")
+    mx = next(e for e in fields["dnsentry"] if type(e).__name__ == "Mx")
+    assert (mx.owner, mx.rdata.preference, mx.rdata.exchange) == (owner, 10, owner)
 
 
 # the wire
@@ -170,7 +200,9 @@ def test_create_sends_info_then_update_with_the_data_of_the_info():
     sent = clients[0].sent
     assert len(sent) == 2 and "<domain:info" in sent[0] and "<domain:update" in sent[1] and "<ctid>cl-1</ctid>" in sent[1]
     for expected in ("DENIC-1000022-HOLDER", "DENIC-1000022-GENREQ", 'role="abusecontact"', 'role="generalrequest"', "192.0.2.10",
-                     "2001:db8::1", "<dnsentry:preference>10</dnsentry:preference>"):
+                     "2001:db8::1", "<dnsentry:preference>10</dnsentry:preference>", "<dnsentry:nameserver>ns1.rpp-exp-caa50f65.de</dnsentry:nameserver>",
+                     "<dnsentry:address>192.0.2.53</dnsentry:address>", "<dnsentry:addressV6>2001:db8::53</dnsentry:addressV6>",
+                     "<dnsentry:algorithm>13</dnsentry:algorithm>", "<dnsentry:publicKey>AQAB</dnsentry:publicKey>"):
         assert expected in sent[1], expected
 
 
@@ -197,6 +229,31 @@ def test_a_check_that_fails_again_on_a_failed_domain_is_the_success_with_the_che
 
     assert response.status_code == 422 and response.headers["RPP-Code"] == "02306", response.text
     assert len(clients[0].sent) == 2
+
+
+def test_the_problem_names_the_predelegation_code_when_both_codes_are_present():
+    client, _ = setup(info(), reply(messages=message("warning", "33300102900") + message("warning", "53300102912")))
+
+    response = client.post(URL, json=BODY, headers=BODY_HEADERS)
+
+    assert response.status_code == 422 and "53300102912" in response.json()["detail"], response.text
+
+
+def test_a_success_with_an_unrelated_warning_is_a_passed_check():
+    client, _ = setup(info(), reply(messages=message("warning", "33300000001")))
+
+    response = client.post(URL, json=BODY, headers=BODY_HEADERS)
+
+    assert response.status_code == 200 and response.json() == {"@type": "delegationCheckProcess", "result": "passed"}
+
+
+def test_a_domain_without_a_regacc_is_answered_by_its_state():
+    client, clients = setup(info("redemptionPeriod", expire=None, regacc=None))
+    assert client.get(LATEST, headers=HEADERS).status_code == 404 and len(clients[0].sent) == 1
+
+    client, clients = setup(info("redemptionPeriod", expire=None, regacc=None))
+    response = client.post(URL, json=BODY, headers=BODY_HEADERS)
+    assert response.status_code == 409 and response.headers["RPP-Code"] == "02304" and len(clients[0].sent) == 1
 
 
 def test_a_technical_problem_of_the_check_is_not_mapped():
