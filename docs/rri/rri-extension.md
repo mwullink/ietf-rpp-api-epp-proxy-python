@@ -1584,6 +1584,7 @@ The variable `{Ulabel}` expands to the U-label of the domain name. The encoding 
 * move the release process object, its data element of the processes object, and the domain release message type to the extension io.github.pawel-kow.rpp.release, which a preset with this extension contains, and add the data element keepNameservers to its release process object #263
 * move the verification information and holder verification objects, the data element verifications of the contact data object, the verification process object and its data element of the processes object, and the domain status and contact verification message types to the extension io.github.pawel-kow.rpp.verification, whose values and number of verifications the profile de.denic.rpp.profile.rri constrains #264
 * deliberate wire change: under the preset rri a claim, evidence, method or trust framework outside the lists of the registry, or more than five verifications, reach the registry and are refused with 400 02005, and under rri-strict the profile refuses them with 422 02308, both instead of 400 at the schema #264
+* deliberate wire change: under a preset without this extension, a domain name read shows no request contacts as entries of contacts labelled generalRequest or abuse, and a full update keeps the request contacts instead of removing them #286
 
 {toc="exclude"}
 {numbered="false"}
@@ -1642,7 +1643,7 @@ This appendix describes how a server that implements the extension maps it to RR
 | `releaseProcess.keepNameservers`        | `disconnect`, negated                                 |
 Table: Mapping to RRI
 
-The registry holds 0 to 1 request contact of each role per domain name, so a domain name needs none. The backend profile of the implementation states this as `domainName.generalRequest` and `domainName.abuse` with `min_count` 0 and `max_count` 1.
+The registry holds 0 to 1 request contact of each role per domain name, so a domain name needs none. The backend profile of the implementation states this as `domainName.generalRequest` and `domainName.abuse` with `min_count` 0 and `max_count` 1. A read under a preset without this extension shows no request contacts of a domain name, and a full update under such a preset keeps them.
 
 The implementation serves the Process Objects of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO] as follows:
 
