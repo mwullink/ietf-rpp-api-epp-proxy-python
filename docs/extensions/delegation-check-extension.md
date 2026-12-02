@@ -264,7 +264,7 @@ The server MUST reject a Create for a domain name without a failed delegation wi
 
 When the delegation check passes, the server ends the failed delegation, and publishes the delegation of the domain name when no other process of the server, such as a risk assessment, holds it back. The output contains the Result `passed` and no Deletion Deadline.
 
-When the delegation check fails, the server MUST reject the Create with HTTP status code 422 (Unprocessable Content) and RPP result code 02306 [@!I-D.ietf-rpp-core, section 18], and MUST NOT change the domain name or its deletion deadline. The problem details [@!I-D.ietf-rpp-core] can state why the check failed.
+When the delegation check fails, the server MUST reject the Create with HTTP status code 422 (Unprocessable Content) and RPP result code 02306 [@!I-D.ietf-rpp-core, section 18], and MUST NOT change the data of the domain name other than its Provisioning Metadata (`provMetadata`), nor its deletion deadline. The problem details [@!I-D.ietf-rpp-core] can state why the check failed.
 
 A client that changes the DNS data of the domain name, for example its name servers, uses the Update operation of the Domain Name Data Object [@!I-D.ietf-rpp-data-objects, section 11.3]. Whether that Update runs a delegation check is a matter of server policy.
 
@@ -753,7 +753,7 @@ None.
 {numbered="false"}
 ## 0.1.0
 
-* initial version: the delegation check process object and its data element of the processes object, which read the deletion deadline of a domain name with a failed delegation and repeat its delegation check, and the domain expiry warning and domain expiry message types, moved from the extension de.denic.rpp.rri 0.3.0 and restricted to domain names with a failed delegation #265
+* initial version: the delegation check process object and its data element of the processes object, which read the deletion deadline of a domain name with a failed delegation and repeat its delegation check, and the domain expiry warning and domain expiry message types, moved from the extension de.denic.rpp.rri 0.3.0 and restricted to domain names with a failed delegation, and a failed check that changes no data of the domain name other than its provisioning metadata #265
 
 {backmatter}
 
