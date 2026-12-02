@@ -12,6 +12,58 @@ Read this for the order of the steps and where each piece goes. The rules behind
 repeating them. A real extension also follows the [process](../agents/process.md) and the
 [specification rules](../agents/specification.md).
 
+## Overview
+
+An extension is spread over the repository in four places: its specification, its own package (everything that is not a
+backend), one part in each backend that holds it, and the configuration that turns it on. Its package and its parts import
+the generic code; the generic code imports neither, and finds them through the module paths of `rpp_extensions` and the
+`PARTS` catalogues only. The files of an extension `<name>` that adds members to an object (`[…]` is needed only by an
+extension with objects, processes or message types of its own):
+
+```
+docs/extensions/<name>-extension.md          the specification (step 1)
+.spec/<name>-extension.schema.json           the schema, the source of truth; copy_models.sh copies it into the package
+
+src/extensions/<name>/                       the extension's package: no backend, no protocol (step 2)
+├── __init__.py                              exports register
+├── register_<name>.py                       register(registry): the mappers, and one RegisteredExtension
+├── core/                                    pure Python, as src/core
+│   ├── extension_id.py                      EXTENSION_ID, which everything else imports
+│   ├── model/                               the typed values of its members
+│   └── […ports/, flows/]                    the gateways its own objects need, and their flows
+└── rpp/                                     the RPP side, as src/rpp
+    ├── mapping/                             the MemberMapper of each object it extends
+    ├── schema/                              the copied schema, presets (*.yaml), profiles; […openapi_fragment.py]
+    └── […dto/, handlers/]                   the JSON classes and the handlers of its own paths
+
+src/registry_adapter/<backend>/extensions/   one part per backend that holds it (step 3)
+├── __init__.py                              PARTS = {extension id: part module}, the backend's catalogue
+└── <name>/
+    ├── __init__.py                          MEMBERS (hooks by object); EPP: EPP_EXTENSIONS; SQLite: PART, HOOKS;
+    │                                        RRI: […MESSAGE_TYPES]; […gateways(...)]
+    ├── <object>_members.py                  the hooks, one per object it extends
+    └── […commands/, gateways]               the commands of its own objects
+
+config/backends/<backend>.yaml               rpp_extensions and the server's presets (step 4)
+
+tests/unit/                                  the mapper, the hooks, a wire test (step 5)
+tests/integration/test_case_data/<group>/    cases against the live backends
+```
+
+The example has the same shape, with all of it under [tests/helper/colour/](../../tests/helper/colour/), because it is not
+part of the product:
+
+| Place | Real extension | The example |
+|---|---|---|
+| specification | `docs/extensions/<name>-extension.md` | none: this guide |
+| schema | `.spec/<name>-extension.schema.json`, copied to `rpp/schema/` | `tests/helper/colour/rpp/schema/colour-extension.schema.json` |
+| package | `src/extensions/<name>/` | `tests/helper/colour/` (`register_colour.py`, `core/extension_id.py`, `rpp/mapping/colour_members.py`) |
+| EPP part | `src/registry_adapter/epp/extensions/<name>/`, listed in its `PARTS` | `tests/helper/colour/epp_part.py`, added to `PARTS` by the test |
+| configuration | `rpp_extensions: [extensions.<name>]` | `rpp_extensions: [tests.helper.colour]`, set by the test |
+| tests | `tests/unit/`, `tests/integration/` | `tests/unit/test_colour_extension_wire.py`, `test_epp_extension_parts.py` |
+
+## The steps
+
 | Step | You write | Read by |
 |---|---|---|
 | [1. Specify](#1-specify-it) | `docs/extensions/<name>-extension.md`, `.spec/<name>-extension.schema.json`, a line in `copy_models.sh` | the reviewers, `test_extension_docs.py`, `copy_models.sh` |
@@ -20,7 +72,7 @@ repeating them. A real extension also follows the [process](../agents/process.md
 | [4. Configure](#4-configure-it) | `rpp_extensions` and the presets of the backend's configuration | `main.compose` |
 | [5. Test](#5-test-it) | unit tests, a wire test, integration cases | CI and the smoke suite |
 
-## 1. Specify it
+### 1. Specify it
 
 An extension is specified before it is coded:
 
@@ -51,7 +103,7 @@ An extension is specified before it is coded:
   `src/extensions/<name>/rpp/schema/`. The copy in `src/` is never edited by hand
   ([Generated artifacts](../agents/architecture.project.md#generated-artifacts-do-not-hand-edit)).
 
-## 2. Register it
+### 2. Register it
 
 The package `src/extensions/<name>/` holds everything of the extension that is not a backend: `core/` (its id and the typed
 values its members stand for, pure Python), `rpp/mapping/` (JSON to those values and back) and `rpp/schema/` (the copied
@@ -119,7 +171,7 @@ YAML file in `rpp/schema/`, as [rri-preset.yaml](../../src/extensions/rri/rpp/sc
 that constrain it (`profiles`). How they combine is in
 [RPP presets and profiles](../agents/architecture.project.md#rpp-presets-and-profiles).
 
-## 3. Map it to each backend
+### 3. Map it to each backend
 
 The extension names no backend. Each backend that holds it lists its part in its own catalogue,
 `src/registry_adapter/<backend>/extensions/__init__.py`, by extension id, as a plain string:
@@ -171,7 +223,7 @@ domain name. A member of a planet or a satellite has a part with `PART` (its tab
 `create`, `replace`, `change`, `read` and `delete` in the gateway's unit of work:
 [planet_atmosphere/](../../src/registry_adapter/sqlite/extensions/planet_atmosphere/).
 
-## 4. Configure it
+### 4. Configure it
 
 A deployment names the extension's package in `rpp_extensions` and offers its preset in the server's profile
 (`rpp_backend_profile.presets`, which the server's layer states in full). Both belong to the backend layer of
@@ -194,7 +246,7 @@ A change of keys reaches every configuration that states them, the deployment's 
 ([process.project.md](../agents/process.project.md#configurations)). The extension's paths, its definitions in the served
 OpenAPI document and its preset in discovery follow from the registration; nothing else is wired by hand.
 
-## 5. Test it
+### 5. Test it
 
 - **Unit tests** of the mapper (create, read, full update with and without the member, PATCH) and of each part's hooks,
   against the XML a command sends and a reply holds, as
