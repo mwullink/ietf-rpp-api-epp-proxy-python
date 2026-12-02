@@ -1518,7 +1518,10 @@ The implementation serves the Delegation Check Process Object of the extension `
 * RRI has no command that repeats the predelegation check. A Create is a domain INFO, then, for a domain of the RegAcc in the status `failed`, a domain UPDATE with the data of the INFO: the holders, the General Request and Abuse contacts, the name server or Nsentry entries with their addresses, and the DNSKEYs. The registry runs the predelegation check on the UPDATE. For a domain in another status the implementation sends no UPDATE (409 `02304`), and for a domain of another RegAcc none either (403 `02201`).
 * The INFO and the UPDATE are two commands and not atomic. A change of the domain between them, by another request of the RegAcc, is replaced by the data of the INFO, because an UPDATE replaces all data of the domain.
 * When the check passes, the registry accepts the UPDATE and the domain leaves `failed`: it is `connect`, or `pendingCreate` while the risk assessment that the UPDATE starts runs, whose outcome the registry reports with `domainStatusUpdate` (a Domain Status Message Object of [@RPP-VERIFICATION]). The output has the Result `passed`.
-* When the check fails, the registry refuses the UPDATE with a predelegation code (`53300102902`, `53300102912`, `56300108812`, `63300102913`) and changes nothing (422 `02306`). MTEST refuses an UPDATE that keeps name servers which do not serve the domain with `53300102912` (domain_update/test48 checks it). The code `53300100021` (a technical problem of the predelegation check, retry later) is not mapped, and answers 500 as any other code of class 5.
+* When the check fails, the registry either accepts or refuses the UPDATE, and the implementation answers 422 `02306` in both cases:
+  * MTEST accepts the UPDATE of a `failed` domain whose name servers still fail the check (checked 2026-12-02): the result is `success`, the domain stays `failed` with the same `domain:expire`, and the reply carries the warning `33300102900` (Domain "Status" is "failed", with the deadline as its argument) and the predelegation code `53300102912` at warning level. The implementation takes a successful UPDATE whose messages contain `33300102900` or a predelegation code (`53300102902`, `53300102912`, `56300108812`, `63300102913`) as a failed check.
+  * When the registry refuses the UPDATE with a predelegation code, as it refuses the UPDATE of a `connect` domain with name servers that fail the check (`53300102912`, domain_update/test48), the UPDATE changes nothing, and the implementation maps the code.
+  * The code `53300100021` (a technical problem of the predelegation check, retry later) is not mapped, and answers 500 as any other code of class 5.
 * The registry sends `expireWarning` one week before `domain:expire` and `expire` on the deletion, only for domains in the status `failed`. On MTEST a `failed` domain is deleted after 1 day.
 * The Update and Delete of a Delegation Check Process Object have no RRI command.
 
@@ -1628,7 +1631,7 @@ The implementation maps the refusals of the registry to RPP result codes as foll
 | Read of a Delegation Check Process Object of a domain that is not `failed` | 404 | 02303 |
 | Read or Create of a Delegation Check Process Object of a domain of another RegAcc | 403 | 02201 |
 | Create of a Delegation Check Process Object of a domain that is not `failed` | 409 | 02304 |
-| predelegation check failed on the UPDATE of a Create of a Delegation Check Process Object (53300102902, 53300102912, 56300108812, 63300102913) | 422 | 02306 |
+| predelegation check failed on the UPDATE of a Create of a Delegation Check Process Object: a success with 33300102900 or a predelegation code as a warning, or a refusal with a predelegation code (53300102902, 53300102912, 56300108812, 63300102913) | 422 | 02306 |
 | Update of either authorisation information Process Object, Read or Delete of an Authorisation Information Issue Process Object, Create, Update, or Delete of a Verification Process Object, Read, Update, or Delete of a Release Process Object, or Update or Delete of a Delegation Check Process Object | 501 | 02101 |
 Table: Refusals of the implementation
 
