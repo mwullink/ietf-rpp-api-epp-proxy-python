@@ -69,8 +69,8 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
 - [x] Unit tests: flows, mapping, wire (read, create passing, failing 422, not failed 409/404, non-sponsor 403, messages)
 - [x] Update affected existing tests (rri messages, presets wire, discovery, docs checks)
 - [x] Integration cases (not run yet) `delegation_check_process`
-- [~] Docs done, group renamed delegation_check; checks: lint-imports, unit, MTEST reachability, smoke
-- [ ] Draft PR
+- [x] Docs, checks
+- [~] Draft PR
 
 ## Findings
 - ResultCodes exist: AUTHORIZATION_ERROR 2201, OBJECT_DOES_NOT_EXIST 2303, OBJECT_STATUS_PROHIBITS_OPERATION 2304,
@@ -92,3 +92,10 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
   docs/rri/rri-extension.md needs the correction by the spec writer (reported to the orchestrator).
 - The group of the integration cases is `delegation_check`: `{random_name}` holds the group name and a handle is limited to 66
   characters (`delegation_check_process` gave 68).
+
+## Check results (2026-12-02)
+- MTEST reachable (one-case command passed). `lint-imports`: 48 kept, 0 broken.
+- Unit: 3666 passed. Smoke (`RPP_TEST_ENV=rri-mtest pytest -n 4 -m smoke tests/integration`, covers MTEST): first run 53 passed, 2
+  failed (draft_discovery/test1 and preset_read/test1 list the extensions: fixed, delegation-check added); both rerun: 5 passed.
+  The new group `delegation_check`: 4 passed on MTEST (test1 and test4 need a failed domain).
+- Epp-docker not run (smoke limited to rri-mtest; the change touches no EPP code).
