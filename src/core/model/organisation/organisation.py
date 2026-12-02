@@ -2,11 +2,11 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from core.model.contact.address import Address
-from core.model.shared.extension_values import ExtensionValues
+from core.model.shared.extensible import Extensible
 
 
 @dataclass(kw_only=True)
-class Organisation:
+class Organisation(Extensible):
     """An organisation as a registry states it publicly (read only). A registry that holds no organisation objects, such as a
     registry of registrars, gives what it knows: the backend fills `status`, `roles` and `sponsor_id` with what that stands for.
 
@@ -25,4 +25,3 @@ class Organisation:
     faxes: list[str] = field(default_factory=list)
     email: Optional[str] = None
     urls: list[str] = field(default_factory=list)
-    extensions: ExtensionValues = field(default_factory=ExtensionValues)

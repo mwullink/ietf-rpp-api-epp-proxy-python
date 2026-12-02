@@ -1,12 +1,12 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 from core.model.shared.common import AuthInfo
-from core.model.shared.extension_values import ExtensionValues
+from core.model.shared.extensible import Extensible
 
 
 @dataclass(kw_only=True)
-class PlanetReplacement:
+class PlanetReplacement(Extensible):
     """A full update of a planet: its read-write data elements as they are to be. Without `authInfo` the planet keeps
     its own."""
     id: str
@@ -14,4 +14,3 @@ class PlanetReplacement:
     radius: Optional[float] = None
     mass: Optional[float] = None
     authInfo: Optional[AuthInfo] = None
-    extensions: ExtensionValues = field(default_factory=ExtensionValues)

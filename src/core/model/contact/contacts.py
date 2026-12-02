@@ -5,7 +5,6 @@ from typing import Any, Dict, List, Optional
 from core.model.contact.address import Address
 from core.model.contact.localized_postal_info import LocalizedPostalInfo
 from core.model.shared.common import ProvisioningObject
-from core.model.shared.extension_values import ExtensionValues
 
 class ContactType(Enum):
     UNDEFINED = "UNDEFINED"
@@ -31,8 +30,6 @@ class Contact(ProvisioningObject, ContactMinimal):
     # What the backend holds of the contact beyond the model and loses unless it is sent again in a full update, such
     # as RRI's verification data. Opaque to everything but the adapter that read it, and never shown.
     carried_over: Optional[Any] = None
-    # What the extensions of the request's preset add to a contact: a typed object of the extension's own core per extension id.
-    extensions: ExtensionValues = field(default_factory=ExtensionValues)
 
     def __post_init__(self):
         localized = self.localizedPostalInfo

@@ -1,8 +1,7 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 from core.model.shared.common import ProvisioningObject
-from core.model.shared.extension_values import ExtensionValues
 
 
 @dataclass(kw_only=True)
@@ -11,4 +10,3 @@ class Satellite(ProvisioningObject):
     id: str
     planet: str
     orbitalPeriod: Optional[float] = None
-    extensions: ExtensionValues = field(default_factory=ExtensionValues)

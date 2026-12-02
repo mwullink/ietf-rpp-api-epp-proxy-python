@@ -1,12 +1,11 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
-from core.model.shared.extension_values import ExtensionValues
+from core.model.shared.extensible import Extensible
 
 
 @dataclass(kw_only=True)
-class SatelliteReplacement:
+class SatelliteReplacement(Extensible):
     """A full update of a satellite: its read-write data elements as they are to be."""
     id: str
     orbitalPeriod: Optional[float] = None
-    extensions: ExtensionValues = field(default_factory=ExtensionValues)

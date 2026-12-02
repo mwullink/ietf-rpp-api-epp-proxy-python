@@ -25,3 +25,7 @@
 - lint-imports: 45 kept. Unit: 3550 passed.
 - MTEST reachable (domain_availability::test3-a_label passed, 2026-12-02).
 - Smoke `pytest -n 4 -m smoke tests/integration` (every environment in .env, MTEST included): 251 passed, 581 skipped.
+
+## Review: base class for `extensions` (2026-12-02)
+- `Extensible` (`core/model/shared/extensible.py`) declares `extensions` once; `ProvisioningObject` inherits it, the replacements, change sets, `Organisation` and `Release` inherit it directly.
+- lint-imports: 45 kept. Unit: 3550 passed. Smoke skipped at the maintainer's request (no runtime change).

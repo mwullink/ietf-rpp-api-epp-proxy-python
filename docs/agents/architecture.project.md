@@ -421,9 +421,11 @@ schemas, as the mappers validate with the extension's. Without the extension the
   `to_changes(values, cleared)` the typed changes of a native partial update (the planets), and optionally `check` and `array_members`.
   `split` takes the members out of a request after step 1 and gives an `ExtensionValues` (by extension id), `to_rpp` and `changes` the
   other ways; each takes the definition, so that a mapper handles the members the extension's schema adds to it (`added_members`).
-- *Core.* Every model of an object, its replacement and its change set hold `extensions: ExtensionValues`
-  (`core/model/shared/extension_values.py`): `Domain`, `DomainReplacement`, `Host`, `HostReplacement`, `Contact`, `ContactReplacement`,
-  `Organisation`, `Release`, and the planets' and satellites'. The generic core names no extension and no member.
+- *Core.* Every model of an object, its replacement and its change set is an `Extensible` (`core/model/shared/extensible.py`), whose
+  `extensions` is an `ExtensionValues` (`core/model/shared/extension_values.py`): `ProvisioningObject` is one, so `Domain`, `Host`,
+  `Contact`, `Planet` and `Satellite` are, and `DomainReplacement`, `HostReplacement`, `ContactReplacement`, `Organisation`, `Release`
+  and the planets' and satellites' replacements and change sets inherit it directly. No model declares the field itself. The
+  generic core names no extension and no member.
 - *Full update.* The mappers of the request's preset restate their members (`split(..., stated=)`): a member the request omits is
   asked with none (`to_model({})`, the empty value, which removes what is stored); an extension outside the request's preset has no
   entry, and the backend keeps what it holds of it (spec-issues.md, "Full update of a member an extension adds"). A patch of the
