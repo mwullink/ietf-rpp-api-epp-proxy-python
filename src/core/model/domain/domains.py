@@ -6,6 +6,7 @@ from core.model.domain.dns_sec import DnsSec
 from core.model.domain.domain_idn import DomainIdn
 from core.model.domain.zone_record import ZoneRecord
 from core.model.shared.common import AuthInfo, Process, ProvisioningObject
+from core.model.shared.extensible import Extensible
 
 @dataclass(kw_only=True)
 class HostObj:
@@ -86,7 +87,9 @@ class DomainUpdateChange:
     clear_auth_info: bool = False
     
 @dataclass(kw_only=True)
-class DomainUpdate:
+class DomainUpdate(Extensible):
+    """A partial update of a domain. On one derived from a replacement, `extensions` holds an `ExtensionChange` for
+    each extension whose value the replacement changes."""
     name: str
     add: Optional[DomainUpdateAdd] = None
     remove: Optional[DomainUpdateRemove] = None

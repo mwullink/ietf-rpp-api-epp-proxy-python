@@ -6,6 +6,7 @@ from registry_adapter.epp.commands.host.common import addr_types, header_of, sen
 from registry_adapter.epp.commands.shared.epp_response import cl_trid
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
+from registry_adapter.epp.xml.extension_elements import extension_of
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.host_1_0 import AddRemType, ChgType, StatusType, StatusValueType, Update
 
@@ -22,18 +23,19 @@ def _add_rem(changes: HostUpdateChanges | None) -> AddRemType | None:
     )
 
 
-def host_update(host_update_model: HostUpdate, rpp_cl_trid: str) -> Epp:
+def host_update(host_update_model: HostUpdate, rpp_cl_trid: str, extension_elements=()) -> Epp:
     update = Update(
         name=host_update_model.name,
         add=_add_rem(host_update_model.add),
         rem=_add_rem(host_update_model.remove),
         chg=ChgType(name=host_update_model.new_name) if host_update_model.new_name else None,
     )
-    return Epp(command=CommandType(update=ReadWriteType(other_element=update), cl_trid=rpp_cl_trid))
+    return Epp(command=CommandType(update=ReadWriteType(other_element=update), extension=extension_of(extension_elements),
+                                   cl_trid=rpp_cl_trid))
 
 
-def create_host_update_xml(update: HostUpdate, client_request_id=None, *, ns_map: dict[str, str]) -> str:
-    return epp_to_str(host_update(update, cl_trid(client_request_id)), ns_map)
+def create_host_update_xml(update: HostUpdate, client_request_id=None, *, ns_map: dict[str, str], extension_elements=()) -> str:
+    return epp_to_str(host_update(update, cl_trid(client_request_id), extension_elements), ns_map)
 
 
 def parse_host_update_response(xml_string: str, client_transaction_id: str | None) -> OperationResponse[None]:
@@ -41,10 +43,10 @@ def parse_host_update_response(xml_string: str, client_transaction_id: str | Non
     return OperationResponse(**header_of(str_to_epp(xml_string), client_transaction_id))
 
 
-def epp_hosts_Update(epp_client: EPPClient, update: HostUpdate, client_transaction_id=None, *, ns_map: dict[str, str]) -> OperationResponse[None] | ErrorResponse:
+def epp_hosts_Update(epp_client: EPPClient, update: HostUpdate, client_transaction_id=None, *, ns_map: dict[str, str], extension_elements=()) -> OperationResponse[None] | ErrorResponse:
     return send(
         epp_client,
-        create_host_update_xml(update, client_request_id=client_transaction_id, ns_map=ns_map),
+        create_host_update_xml(update, client_request_id=client_transaction_id, ns_map=ns_map, extension_elements=extension_elements),
         lambda response: parse_host_update_response(response, client_transaction_id),
         client_transaction_id,
     )

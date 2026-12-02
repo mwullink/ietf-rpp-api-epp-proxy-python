@@ -1,7 +1,10 @@
 import pytest
 
 from registry_adapter.common.transport.tcp_client import ConnectionException
-from registry_adapter.epp.session.epp_client import EPPClient, IDN_EXTENSION, RGP_EXTENSION, SEC_DNS_EXTENSION
+from registry_adapter.epp.epp_extensions.idn import IDN
+from registry_adapter.epp.epp_extensions.rgp import RGP
+from registry_adapter.epp.epp_extensions.sec_dns import SEC_DNS
+from registry_adapter.epp.session.epp_client import EPPClient
 
 OTHER_EXTENSION = "urn:ietf:params:xml:ns:launch-1.0"
 
@@ -54,9 +57,9 @@ def connected_client(*extensions):
 
 
 def test_extensions_come_from_the_greeting():
-    client, _ = connected_client(SEC_DNS_EXTENSION, OTHER_EXTENSION)
+    client, _ = connected_client(SEC_DNS.uri, OTHER_EXTENSION)
 
-    assert client.supports_extension(SEC_DNS_EXTENSION)
+    assert client.supports_extension(SEC_DNS.uri)
     assert client.supports_extension(OTHER_EXTENSION)
 
 
@@ -64,27 +67,27 @@ def test_extension_the_greeting_leaves_out_is_not_supported():
     client, _ = connected_client(OTHER_EXTENSION)
 
     assert client.connected
-    assert not client.supports_extension(SEC_DNS_EXTENSION)
+    assert not client.supports_extension(SEC_DNS.uri)
 
 
 def test_login_takes_only_what_the_proxy_uses_and_the_server_offers():
-    _, transport = connected_client(SEC_DNS_EXTENSION, OTHER_EXTENSION)
+    _, transport = connected_client(SEC_DNS.uri, OTHER_EXTENSION)
 
-    assert f"<extURI>{SEC_DNS_EXTENSION}</extURI>" in transport.sent[0]
+    assert f"<extURI>{SEC_DNS.uri}</extURI>" in transport.sent[0]
     assert OTHER_EXTENSION not in transport.sent[0]
 
 
 def test_login_takes_the_idn_extension_the_server_offers():
-    _, transport = connected_client(SEC_DNS_EXTENSION, IDN_EXTENSION)
+    _, transport = connected_client(SEC_DNS.uri, IDN.uri)
 
-    assert f"<extURI>{IDN_EXTENSION}</extURI>" in transport.sent[0]
+    assert f"<extURI>{IDN.uri}</extURI>" in transport.sent[0]
 
 
 def test_login_takes_the_rgp_extension_the_server_offers():
     """RFC 3915, for the restore process."""
-    _, transport = connected_client(SEC_DNS_EXTENSION, RGP_EXTENSION)
+    _, transport = connected_client(SEC_DNS.uri, RGP.uri)
 
-    assert f"<extURI>{RGP_EXTENSION}</extURI>" in transport.sent[0]
+    assert f"<extURI>{RGP.uri}</extURI>" in transport.sent[0]
 
 
 @pytest.mark.parametrize("extensions", [(), (OTHER_EXTENSION,)])
@@ -95,9 +98,9 @@ def test_login_has_no_service_extension_when_the_server_offers_none_the_proxy_us
 
 
 def test_supports_extension_connects_first():
-    client = EPPClient(ScriptedTransport(greeting(SEC_DNS_EXTENSION), LOGIN_OK), "user", "pw")
+    client = EPPClient(ScriptedTransport(greeting(SEC_DNS.uri), LOGIN_OK), "user", "pw")
 
-    assert client.supports_extension(SEC_DNS_EXTENSION)
+    assert client.supports_extension(SEC_DNS.uri)
     assert client.connected
 
 
@@ -105,4 +108,4 @@ def test_unreachable_server_is_no_answer_about_its_extensions():
     client = EPPClient(ScriptedTransport(fail_connect=True), "user", "pw")
 
     with pytest.raises(ConnectionException):
-        client.supports_extension(SEC_DNS_EXTENSION)
+        client.supports_extension(SEC_DNS.uri)

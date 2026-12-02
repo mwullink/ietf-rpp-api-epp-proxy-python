@@ -14,6 +14,7 @@ from registry_adapter.epp.xml.generated.contact_1_0 import (
     AddRemType, AddrType, AuthInfoType, ChgPostalInfoType, ChgType, PostalInfoEnumType, StatusType, StatusValueType,
     Update,
 )
+from registry_adapter.epp.xml.extension_elements import extension_of
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.eppcom_1_0 import PwAuthInfoType
 
@@ -53,13 +54,14 @@ def _add_rem(changes: ContactUpdateChanges | None) -> AddRemType | None:
     ])
 
 
-def contact_update(update: ContactUpdate, rpp_cl_trid: str) -> Epp:
+def contact_update(update: ContactUpdate, rpp_cl_trid: str, extension_elements=()) -> Epp:
     body = Update(id=update.id, add=_add_rem(update.add), rem=_add_rem(update.remove), chg=_chg(update.change))
-    return Epp(command=CommandType(update=ReadWriteType(other_element=body), cl_trid=rpp_cl_trid))
+    return Epp(command=CommandType(update=ReadWriteType(other_element=body), extension=extension_of(extension_elements),
+                                   cl_trid=rpp_cl_trid))
 
 
-def update_contact_xml(update: ContactUpdate, client_request_id=None, *, ns_map: dict[str, str]) -> str:
-    return epp_to_str(contact_update(update, cl_trid(client_request_id)), ns_map)
+def update_contact_xml(update: ContactUpdate, client_request_id=None, *, ns_map: dict[str, str], extension_elements=()) -> str:
+    return epp_to_str(contact_update(update, cl_trid(client_request_id), extension_elements), ns_map)
 
 
 def parse_contact_update_response(xml_string: str, client_transaction_id: str | None) -> OperationResponse[None]:
@@ -70,17 +72,18 @@ def parse_contact_update_response(xml_string: str, client_transaction_id: str | 
     return OperationResponse(**header)
 
 
-def epp_contacts_Update(epp_client: EPPClient, update: ContactUpdate, client_transaction_id=None, *, ns_map: dict[str, str]) -> Union[OperationResponse[None], ErrorResponse]:
+def epp_contacts_Update(epp_client: EPPClient, update: ContactUpdate, client_transaction_id=None, *, ns_map: dict[str, str], extension_elements=()) -> Union[OperationResponse[None], ErrorResponse]:
     """
     Updates a contact using EPP commands.
     Args:
         epp_client (EPPClient): The EPP client instance.
         update (ContactUpdate): The statuses to add and remove and the data to change.
         client_transaction_id (str): The client transaction ID for the request.
+        extension_elements: The elements of the EPP extensions the RPP extensions change.
     Returns:
         OperationResponse[None]: The response from the EPP server.
     """
-    eppxml = update_contact_xml(update, client_request_id=client_transaction_id, ns_map=ns_map)
+    eppxml = update_contact_xml(update, client_request_id=client_transaction_id, ns_map=ns_map, extension_elements=extension_elements)
     success, code, response = epp_client.send_and_get_response(eppxml)
 
     if success == True:

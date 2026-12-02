@@ -1,4 +1,4 @@
-from registry_adapter.epp.session.epp_client import SEC_DNS_EXTENSION
+from registry_adapter.epp.epp_extensions.sec_dns import SEC_DNS
 
 
 class FakeEppClient:
@@ -8,7 +8,7 @@ class FakeEppClient:
     `extensions` is what the server offers in its greeting.
     """
 
-    def __init__(self, username, password, reachable=True, reply=None, replies=None, extensions=(SEC_DNS_EXTENSION,)):
+    def __init__(self, username, password, reachable=True, reply=None, replies=None, extensions=(SEC_DNS.uri,)):
         self.username = username
         self.password = password
         self.reachable = reachable

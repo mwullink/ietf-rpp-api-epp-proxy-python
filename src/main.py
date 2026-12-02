@@ -10,6 +10,7 @@ from core.session.session_pool import SessionPool
 from api_docs.docs_app import DocsApp
 from registry_adapter.common.transport.tcp_client import LENGTH_OF_PAYLOAD, TCPClient
 from registry_adapter.common.transport.tls import new_tls_context
+from registry_adapter.epp.extension_part import load_extension_parts as load_epp_parts, login_extensions
 from registry_adapter.epp.gateways.epp_backend import EppBackend
 from registry_adapter.epp.idn_tables import IdnTables
 from registry_adapter.epp.session.epp_client import EPPClient
@@ -70,12 +71,15 @@ def compose(settings: Settings) -> Composition:
     registry = load_registry(settings)
     profile = backend_profile(settings, registry)
 
+    # The EPP parts of the registered extensions (none unless the backend is EPP), loaded now: the login names their EPP extensions.
+    epp_parts = load_epp_parts(backend_parts("epp", registry), registry.needing_gateways()) if settings.backend == "epp" else []
+
     def new_epp_client(username, password):
         return EPPClient(TCPClient(settings.epp.rpp_epp_host, settings.epp.rpp_epp_port, tls_context), username,
-                         password)
+                         password, login_extensions(epp_parts))
 
     def new_epp_backend(username, password):
-        return EppBackend(new_epp_client(username, password), settings.epp.rpp_epp_ns_map, profile, idn_tables)
+        return EppBackend(new_epp_client(username, password), settings.epp.rpp_epp_ns_map, profile, idn_tables, epp_parts)
 
     rri_tls = rri_tls_context(settings.rri) if settings.backend == "rri" else None
 

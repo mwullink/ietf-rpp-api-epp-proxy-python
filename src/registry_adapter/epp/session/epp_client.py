@@ -8,16 +8,9 @@ from lxml import etree
 
 from registry_adapter.common.session.serial_session import SerialSession
 from registry_adapter.common.xmlsafe.xml_helper import decode_xml
+from registry_adapter.epp.epp_extensions.built_in import BUILT_IN
 
 EPP_NAMESPACE = {'epp': 'urn:ietf:params:xml:ns:epp-1.0'}
-
-SEC_DNS_EXTENSION = "urn:ietf:params:xml:ns:secDNS-1.1"
-
-IDN_EXTENSION = "urn:ietf:params:xml:ns:idn-1.0"
-
-RGP_EXTENSION = "urn:ietf:params:xml:ns:rgp-1.0"
-
-LOGIN_EXTENSIONS = (SEC_DNS_EXTENSION, IDN_EXTENSION, RGP_EXTENSION)
 
 class EPPClient(SerialSession):
     """
@@ -30,7 +23,7 @@ class EPPClient(SerialSession):
 
     name = "EPP"
 
-    def __init__(self, transport, username, password):
+    def __init__(self, transport, username, password, login_extensions=tuple(extension.uri for extension in BUILT_IN)):
         """
         Initializes the EPP client with its transport and credentials.
 
@@ -38,10 +31,13 @@ class EPPClient(SerialSession):
             transport: Provides connect(), send(message), receive() and disconnect().
             username (str): The EPP clID to log in with.
             password (str): The EPP password to log in with.
+            login_extensions: The URIs of the EPP extensions the proxy uses: the built-in ones, and those of the EPP
+                parts of the registered RPP extensions. The login names those the server's greeting offers.
         """
         super().__init__(transport)
         self.username = username
         self.password = password
+        self.login_extensions = tuple(login_extensions)
         self._server_extensions = frozenset()
 
     def _log_in(self):
@@ -132,7 +128,7 @@ class EPPClient(SerialSession):
 
     def _login_service_extension(self) -> str:
         """What the proxy uses and the server offers. The element may not be empty."""
-        uris = [uri for uri in LOGIN_EXTENSIONS if uri in self._server_extensions]
+        uris = [uri for uri in self.login_extensions if uri in self._server_extensions]
         if not uris:
             return ""
         return "<svcExtension>" + "".join(f"<extURI>{uri}</extURI>" for uri in uris) + "</svcExtension>"
