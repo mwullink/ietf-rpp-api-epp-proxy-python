@@ -1,12 +1,12 @@
-"""A fake EPP part of an RPP extension, for the tests only: the extension `org.example.colour` adds a colour (a string) to
-domains, contacts and hosts, and maps it onto the fake EPP extension `urn:example:colour-1.0` (`<colour:set>` in a
+"""The EPP part of the test extension `org.example.colour` (docs/dev/writing-an-extension.md), which adds a colour (a string) to
+domains, contacts and hosts. It maps it onto the fake EPP extension `urn:example:colour-1.0` (`<colour:set>` in a
 create, `<colour:chg>` in an update that names the colour held, `<colour:infData>` in an INFO's reply)."""
 from dataclasses import dataclass, field
 
 from core.capabilities.unsupported_feature import UnsupportedFeature
 from registry_adapter.epp.epp_extensions.epp_extension import EppExtension
+from tests.helper.colour.core.extension_id import EXTENSION_ID
 
-EXTENSION_ID = "org.example.colour"
 COLOUR = EppExtension(uri="urn:example:colour-1.0", prefix="colour")
 NAMESPACE = COLOUR.uri
 

@@ -1,6 +1,6 @@
 """The EPP parts of RPP extensions (#285): a part maps its RPP extension onto EPP extensions, takes part in the create,
 info and update of domains, contacts and hosts by its hooks, is named at login, and gives its gateways by extension id.
-The part is a fake of the tests (`tests/helper/epp_colour_part.py`): no extension has an EPP part yet."""
+The part is a fake of the tests (`tests/helper/colour/epp_part.py`): no extension has an EPP part yet."""
 import logging
 
 import pytest
@@ -23,7 +23,7 @@ from registry_adapter.epp.extension_part import (
 from registry_adapter.epp.gateways.epp_backend import EppBackend
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_setup import held_parts
-from tests.helper.epp_colour_part import COLOUR, EXTENSION_ID
+from tests.helper.colour.epp_part import COLOUR, EXTENSION_ID
 from tests.helper.epp_ns_map import EPP_NS_MAP
 from tests.helper.fake_epp_client import FakeEppClient
 from tests.helper.profiles import EPP_PROFILE
@@ -31,7 +31,7 @@ from tests.unit.test_eppclient_greeting import LOGIN_OK, ScriptedTransport, gree
 
 NAME = "foo.example"
 DOMAIN_NS = 'xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"'
-PARTS = load_extension_parts({EXTENSION_ID: "tests.helper.epp_colour_part"})
+PARTS = load_extension_parts({EXTENSION_ID: "tests.helper.colour.epp_part"})
 BOTH = (SEC_DNS.uri, COLOUR.uri)
 
 

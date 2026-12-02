@@ -254,7 +254,7 @@ flow, the port and the EPP commands of one object.
    `EppBackend.connect` logs a warning). A value a hook cannot state raises `UnsupportedFeature`, answered before
    anything is sent. The mapping is code only: the login names the parts' URIs, and an EPP extension whose URI
    `rpp_epp_ns_map` does not name renders with its own prefix (one the map uses for another URI stops the app).
-   `main.compose` loads the parts. A test part is `tests/helper/epp_colour_part.py`.
+   `main.compose` loads the parts. A test part is `tests/helper/colour/epp_part.py`.
 10. **`registry_adapter/common/`:** `transport/tcp_client.py` and `transport/tls.py` carry the bytes, and
     `xmlsafe/xml_helper.py` reads XML without entities or a DTD. `TCPClient` takes the `framing`: the length prefix
     counts itself (`LENGTH_INCLUDES_HEADER`, RFC 5734, the default) or the payload only (`LENGTH_OF_PAYLOAD`, RRI),
@@ -412,6 +412,8 @@ Discovery lists the presets (read view), the profiles applicable to them (refere
 The extension paths exist for the extensions of every offered preset, so those of another are a 404.
 
 ## RPP extensions
+
+How to add one, step by step, is the guide [writing-an-extension.md](../dev/writing-an-extension.md); this section holds the rules it links to.
 
 An RPP extension (json §7) is a schema file in `.spec/`, copied by [copy_models.sh](../../copy_models.sh) to
 the package of the extension that registers it (`src/extensions/<name>/rpp/schema/`, see
@@ -622,6 +624,8 @@ only the request preset has (as it is rendered). Any other body is validated by 
 of a refusal is the message only (a response's: the definition), never the body.
 
 ### Registered extensions
+
+The steps in order, with a worked example, are in [writing-an-extension.md](../dev/writing-an-extension.md).
 
 An extension of the proxy's own that is not built into the generic code is registered by the configuration: `rpp_extensions`
 lists the module paths of the extension packages (`extensions.planets`), and `registry_setup.load_registry` imports
