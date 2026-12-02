@@ -1,0 +1,74 @@
+# Plan: #265 RRI split 5/5: delegation check process with retry
+
+Branch `265-rri-split-delegation-check` (from main 0a4d89b, spec already committed). The orchestrator holds the mutex
+(`.agent-sync.yml`, never committed, removed by the coder only at the very end). Spec (normative):
+`docs/extensions/delegation-check-extension.md`, `docs/rri/rri-extension.md` (appendix "Delegation Check Process Object").
+Guide followed: `docs/dev/writing-an-extension.md`; models: `src/extensions/release`, `src/extensions/verification` and their RRI parts.
+
+## Decisions (maintainer, fixed)
+- Extension `io.github.pawel-kow.rpp.delegation-check` 0.1.0, `src/extensions/delegation_check/`, RRI part
+  `registry_adapter/rri/extensions/delegation_check/`, listed in the RRI `PARTS`; the extension names no backend.
+  Versions elsewhere unchanged (rri 0.4.0, presets/profile 1.0).
+- Process Object `delegationCheckProcess`, members `result` (`failed`|`passed`), `deletionDeadline`.
+- Read at `latest`: 200 `failed` + `deletionDeadline` (RRI `domain:expire`); 404/02303 when the domain is not RRI `failed`.
+- Create (retry): 200, no Location, `result: passed`. RRI: domain INFO, then UPDATE with the same full state
+  (`domain_from_rri` / `state_of_domain` with the domain hooks / `rri_domain_update`); two commands, not atomic.
+  Failing check 422/02306 with the predelegation codes 53300102902, 53300102912, 56300108812, 63300102913 mapped locally
+  (`CODES`, as release); 53300100021 stays unmapped (500). Not `failed`: 409/02304, nothing sent after the INFO.
+- Only the sponsoring client: 403/02201 on Read and Create, checked before the state.
+- `domainExpiryWarningMessage`, `domainExpiryMessage` (RRI expireWarning/expire) move from extensions/rri to this
+  extension, same wire except the extension id; removed with `rpp:messages` from the rri schema.
+- Presets `rri` and `rri-strict` compose the extension; EPP and sqlite do not hold it.
+- Integration (MTEST): failed domain via failing name servers (env `failed_dns_status`, as domain_create/test43): read 200
+  failed + deadline, retry 422; read of a non-failed domain 404; retry of a non-failed domain 409; non-sponsor if feasible.
+  The passing retry is unit-tested only.
+
+## Approach
+Core (`core/`, pure): `DelegationCheck` (model: `sponsor_id`, `failed`, `deletion_deadline`, opaque `held` that only the
+adapter reads, like `Domain.carried_over`), `DelegationCheckGateway` port with `info(name)` and `repeat(name, check)`,
+`DelegationCheckGateways`, flows `read_delegation_check` and `repeat_delegation_check` (sponsor 403, not failed 404/409,
+then the gateway). The flows own the order: sponsor first, then state. The gateway's `repeat` gets what `info` returned,
+so RRI sends INFO once, then UPDATE.
+RPP (`rpp/`): DTO `RPPDelegationCheckProcess`, mapping `delegation_check_process.model_to_rpp` (validates
+`delegationCheckProcess.read`), `DelegationCheckMessageMapper` for the two message types (from `extensions/rri`),
+OpenAPI fragment with `process_paths` (read at latest, create without Location), handlers
+`domainNameDelegationCheckProcesses_read/_create`. Schema `.spec/delegation-check-extension.schema.json` already
+exists? -> check; copied by `copy_models.sh`. Profile layer: `processes.delegationCheckProcess.operations: [create, read]`,
+leaf `domainName.processes.delegationCheckProcess.operations`.
+RRI part: `info` command (domain INFO, `domain_from_rri` with the domain hooks -> `Domain` kept in `held`; failed =
+`StatusType.FAILED` of the INFO itself, not the RPP label), `repeat` (UPDATE through `state_of_domain` +
+`rri_domain_update` with `CODES` for the four predelegation codes -> PARAMETER_VALUE_POLICY_ERROR), `messages.py`
+(expireWarning/expire -> `BulkMessageEvent`-like event of this extension's core), `gateways(client, parts)`
+(MemberHooks over `parts` for `domainName`), registered in `PARTS`.
+rri extension: delete `BulkMessageEvent`, `RriMessageKind`, `RriMessageMapper`, `registry_adapter/rri/extensions/rri/messages.py`
+and its `MESSAGE_TYPES`; remove `rpp:messages` and the two definitions from `rri-extension.schema.json` (.spec and copy).
+
+## Structural changes (new modules and contracts; need approval)
+New packages `src/extensions/delegation_check/` (core/model, ports, flows; rpp/dto, mapping, handlers, schema) and
+`src/registry_adapter/rri/extensions/delegation_check/` (+ `commands/delegation_check/`). pyproject import-linter:
+add the extension to the layers contract (own `extension-layers-delegation-check`), `extension-rpp-layers`,
+`extension-core-layers`, `extension-core-pure`, `generic-extensions-not-rri`, `message-extensions-independent`,
+`messages-imports-no-dependent`, `rri-extensions-core-only` and the RRI part where the others are listed.
+Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-mtest.yaml.j2`, README
+(`extensions.delegation_check` in `rpp_extensions`: maintainer must add it to the inventories outside git),
+`rri-preset.yaml`, `rri-strict-preset.yaml`, `docs/agents/*.project.md` where they list extensions, tests.
+
+## Tasks
+- [~] Plan, approval
+- [ ] Schema copy, extension package (core, rpp, register), `PARTS`, config, preset, contracts
+- [ ] RRI part: info, repeat, messages, gateways; remove the moved pieces from extensions/rri
+- [ ] Unit tests: flows, mapping, wire (read, create passing, failing 422, not failed 409/404, non-sponsor 403, messages)
+- [ ] Update affected existing tests (rri messages, presets wire, discovery, docs checks)
+- [ ] Integration cases `delegation_check_process`
+- [ ] Docs (*.project.md, README, config), checks: lint-imports, unit, MTEST reachability, smoke
+- [ ] Draft PR
+
+## Findings
+- ResultCodes exist: AUTHORIZATION_ERROR 2201, OBJECT_DOES_NOT_EXIST 2303, OBJECT_STATUS_PROHIBITS_OPERATION 2304,
+  PARAMETER_VALUE_POLICY_ERROR 2306 (422 in `rpp/http/problem.py`).
+- `domain_from_rri` already maps `failed` to `inactive` with `status_due`; the process does not rely on that label.
+
+## Open questions (with recommendation)
+1. Opaque `held` in the core model so `repeat` reuses the INFO (recommended) vs a second INFO in `repeat` (three commands).
+2. Failed state from the raw RRI `status` of the INFO in the part (recommended) vs the RPP label `inactive`.
+3. Sponsor/state checks in the core flows (generic, recommended) vs in the gateway.
