@@ -184,6 +184,21 @@ def test_a_failing_check_is_refused_with_the_domain_unchanged(code):
     assert len(clients[0].sent) == 2
 
 
+def message(level, code):
+    return f'<tr:message level="{level}" code="{code}"><tr:text>text</tr:text><tr:argument>2026-12-03T21:20:12+01:00</tr:argument></tr:message>'
+
+
+@pytest.mark.parametrize("codes", [["33300102900"], ["53300102912"], ["33300102900", "53300102912", "53300102912"]])
+def test_a_check_that_fails_again_on_a_failed_domain_is_the_success_with_the_check_named_in_its_warnings(codes):
+    # MTEST (2026-12-02): the UPDATE of a failed domain whose name servers still fail answers `success`, with the warnings
+    client, clients = setup(info(), reply(messages="".join(message("warning", code) for code in codes)))
+
+    response = client.post(URL, json=BODY, headers=BODY_HEADERS)
+
+    assert response.status_code == 422 and response.headers["RPP-Code"] == "02306", response.text
+    assert len(clients[0].sent) == 2
+
+
 def test_a_technical_problem_of_the_check_is_not_mapped():
     client, _ = setup(info(), error("53300100021", "Technical problem, try again later"))
 

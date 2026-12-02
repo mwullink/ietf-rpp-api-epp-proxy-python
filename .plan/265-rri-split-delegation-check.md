@@ -69,7 +69,7 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
 - [x] Unit tests: flows, mapping, wire (read, create passing, failing 422, not failed 409/404, non-sponsor 403, messages)
 - [x] Update affected existing tests (rri messages, presets wire, discovery, docs checks)
 - [x] Integration cases (not run yet) `delegation_check_process`
-- [~] Docs done; checks: lint-imports, unit, MTEST reachability, smoke
+- [~] Docs done, group renamed delegation_check; checks: lint-imports, unit, MTEST reachability, smoke
 - [ ] Draft PR
 
 ## Findings
@@ -81,3 +81,14 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
 1. Opaque `held` in the core model so `repeat` reuses the INFO (recommended) vs a second INFO in `repeat` (three commands).
 2. Failed state from the raw RRI `status` of the INFO in the part (recommended) vs the RPP label `inactive`.
 3. Sponsor/state checks in the core flows (generic, recommended) vs in the gateway.
+
+## Findings from MTEST (2026-12-02)
+- The UPDATE of a `failed` domain whose name servers still fail is NOT refused: result `success`, the domain stays `failed` with the
+  same deadline, and the reply has the warnings 33300102900 ("Domain Status is failed", the deadline as argument) and the
+  predelegation codes (53300102912) as `warning`. The first CREATE likewise answered `success` with `error` level messages. The
+  spec appendix says the registry refuses the UPDATE with a predelegation code (that holds for a connected domain,
+  domain_update/test48). Implemented: a success whose messages hold 33300102900 or a predelegation code is a failed check (422
+  02306, domain unchanged), plus the mapping of the codes in `CODES` for a refused UPDATE. The RRI appendix text of
+  docs/rri/rri-extension.md needs the correction by the spec writer (reported to the orchestrator).
+- The group of the integration cases is `delegation_check`: `{random_name}` holds the group name and a handle is limited to 66
+  characters (`delegation_check_process` gave 68).
