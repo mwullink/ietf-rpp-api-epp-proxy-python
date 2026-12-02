@@ -13,6 +13,7 @@ from registry_adapter.epp.xml.codec import epp_to_str
 from registry_adapter.epp.xml.generated.contact_1_0 import (
     AddrType, AuthInfoType, Create, PostalInfoEnumType, PostalInfoType,
 )
+from registry_adapter.epp.xml.extension_elements import extension_of
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.eppcom_1_0 import PwAuthInfoType
 
@@ -35,7 +36,7 @@ def _postal_info(kind: PostalInfoEnumType, name: str | None, org: str | None, ad
     return postal
 
 
-def contact_create(contact: Contact, rpp_cl_trid: str) -> Epp:
+def contact_create(contact: Contact, rpp_cl_trid: str, extension_elements=()) -> Epp:
     create = Create()
 
     if contact.id:
@@ -67,26 +68,28 @@ def contact_create(contact: Contact, rpp_cl_trid: str) -> Epp:
     return Epp(
         command=CommandType(
             create=ReadWriteType(other_element=create),
+            extension=extension_of(extension_elements),
             cl_trid=rpp_cl_trid,
         )
     )
 
 
-def create_contact_xml(contact: Contact, client_request_id=None, *, ns_map: dict[str, str]) -> str:
-    return epp_to_str(contact_create(contact, cl_trid(client_request_id)), ns_map)
+def create_contact_xml(contact: Contact, client_request_id=None, *, ns_map: dict[str, str], extension_elements=()) -> str:
+    return epp_to_str(contact_create(contact, cl_trid(client_request_id), extension_elements), ns_map)
 
 
-def epp_contacts_Create(epp_client: EPPClient, contact: Contact, client_transaction_id=None, *, ns_map: dict[str, str]) -> Union[OperationResponse[Contact], ErrorResponse]:
+def epp_contacts_Create(epp_client: EPPClient, contact: Contact, client_transaction_id=None, *, ns_map: dict[str, str], extension_elements=()) -> Union[OperationResponse[Contact], ErrorResponse]:
     """
     Creates a contact using EPP commands.
     Args:
         epp_client (EPPClient): The EPP client instance.
         contact (Contact): The contact object to be created.
         client_transaction_id (str): The client transaction ID for the request.
+        extension_elements: The elements of the EPP extensions the RPP extensions state.
     Returns:
         OperationResponse[Contact]: The response from the EPP server.
     """
-    eppxml = create_contact_xml(contact, client_request_id=client_transaction_id, ns_map=ns_map)
+    eppxml = create_contact_xml(contact, client_request_id=client_transaction_id, ns_map=ns_map, extension_elements=extension_elements)
     success, code, response = epp_client.send_and_get_response(eppxml)
 
     if success == True:

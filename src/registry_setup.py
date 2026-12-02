@@ -11,7 +11,7 @@ from settings.settings import Settings
 
 def held_parts(backend: str) -> dict[str, str]:
     """The extensions the backend holds, the module of its part of each by extension id (`PARTS` of
-    `registry_adapter.<backend>.extensions`). A backend without that package (EPP) holds none."""
+    `registry_adapter.<backend>.extensions`). A backend without that package holds none."""
     package = f"registry_adapter.{backend}.extensions"
     if importlib.util.find_spec(package) is None:
         return {}

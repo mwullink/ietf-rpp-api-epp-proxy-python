@@ -15,11 +15,12 @@ from registry_adapter.epp.idn_tables import IdnTables
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str
 from registry_adapter.epp.xml.generated.domain_1_0 import AuthInfoType, ContactAttrType, ContactType, Create
-from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ExtAnyType, ReadWriteType
+from registry_adapter.epp.xml.extension_elements import extension_of
+from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.eppcom_1_0 import PwAuthInfoType
 
 
-def domain_create(domain: Domain, rpp_cl_trid: str, idn_tables: IdnTables) -> Epp:
+def domain_create(domain: Domain, rpp_cl_trid: str, idn_tables: IdnTables, extension_elements=()) -> Epp:
     create = Create(name=domain.name.upper())
 
     if domain.processes and domain.processes.get("creation"):
@@ -45,7 +46,7 @@ def domain_create(domain: Domain, rpp_cl_trid: str, idn_tables: IdnTables) -> Ep
     if domain.authInfo and domain.authInfo.pw:
         create.auth_info = AuthInfoType(pw=PwAuthInfoType(value=domain.authInfo.pw))
 
-    extensions = []
+    extensions = list(extension_elements)
     if domain.dnsSEC:
         extensions.append(sec_dns.create_element(domain.dnsSEC))
     if domain.idn:
@@ -54,23 +55,24 @@ def domain_create(domain: Domain, rpp_cl_trid: str, idn_tables: IdnTables) -> Ep
     return Epp(
         command=CommandType(
             create=ReadWriteType(other_element=create),
-            extension=ExtAnyType(other_element=extensions) if extensions else None,
+            extension=extension_of(extensions),
             cl_trid=rpp_cl_trid,
         )
     )
 
 
-def create_domain_xml(domain: Domain, client_request_id=None, *, ns_map: dict[str, str], idn_tables: IdnTables) -> str:
-    return epp_to_str(domain_create(domain, cl_trid(client_request_id), idn_tables), ns_map)
+def create_domain_xml(domain: Domain, client_request_id=None, *, ns_map: dict[str, str], idn_tables: IdnTables, extension_elements=()) -> str:
+    return epp_to_str(domain_create(domain, cl_trid(client_request_id), idn_tables, extension_elements), ns_map)
 
 
-def epp_domains_Create(epp_client: EPPClient, domain: Domain, client_transaction_id=None, *, ns_map: dict[str, str], idn_tables: IdnTables) -> Union[OperationResponse[Domain], ErrorResponse]:
+def epp_domains_Create(epp_client: EPPClient, domain: Domain, client_transaction_id=None, *, ns_map: dict[str, str], idn_tables: IdnTables, extension_elements=()) -> Union[OperationResponse[Domain], ErrorResponse]:
     """
     Creates a domain using EPP commands.
     Args:
         epp_client (EPPClient): The EPP client instance.
         domain (Domain): The domain object to be created.
         client_transaction_id (str): The client transaction ID for the request.
+        extension_elements: The elements of the EPP extensions the RPP extensions state.
     Returns:
         OperationResponse[Domain]: The response from the EPP server.
     """
@@ -80,7 +82,8 @@ def epp_domains_Create(epp_client: EPPClient, domain: Domain, client_transaction
     )
     if missing:
         return missing
-    eppxml = create_domain_xml(domain, client_request_id=client_transaction_id, ns_map=ns_map, idn_tables=idn_tables)
+    eppxml = create_domain_xml(domain, client_request_id=client_transaction_id, ns_map=ns_map, idn_tables=idn_tables,
+                               extension_elements=extension_elements)
     success, code, response = epp_client.send_and_get_response(eppxml)
     
     if success == True:

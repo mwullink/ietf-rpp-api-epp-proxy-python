@@ -15,6 +15,7 @@ from registry_adapter.epp.epp_extensions.rgp import RGP
 from registry_adapter.epp.idn_tables import IdnTables
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
+from registry_adapter.epp.xml.extension_elements import no_extensions
 from registry_adapter.epp.xml.generated.domain_1_0 import CreData, InfData, Info, InfoNameType
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 
@@ -33,9 +34,10 @@ def info_domain_xml(domain_name: str, client_request_id=None, *, ns_map: dict[st
 
 
 def parse_domain_response(
-    xml_string: str, client_transaction_id: str, *, idn_tables: IdnTables,
+    xml_string: str, client_transaction_id: str, *, idn_tables: IdnTables, read_extensions=no_extensions,
 ) -> Union[OperationResponse[Domain], ErrorResponse]:
-    """Parses an EPP domain create/info response: the payload is the domain."""
+    """Parses an EPP domain create/info response: the payload is the domain, with what `read_extensions` reads of the
+    RPP extensions."""
     epp = str_to_epp(xml_string)
     header = parse_epp_response_header(epp)
     if client_transaction_id is None:
@@ -83,11 +85,12 @@ def parse_domain_response(
         idn=idn.read(epp, idn_tables),
         rgpStatus=rgp.read(epp),
         subordinateHosts=(getattr(data, "host", None) or None) if data else None,
+        extensions=read_extensions(epp),
     )
     return OperationResponse(payload=domain, **header)
 
 
-def epp_domains_Info(epp_client: EPPClient, domain_name: str, client_transaction_id=None, *, ns_map: dict[str, str], idn_tables: IdnTables) -> Union[OperationResponse[Domain], ErrorResponse]:
+def epp_domains_Info(epp_client: EPPClient, domain_name: str, client_transaction_id=None, *, ns_map: dict[str, str], idn_tables: IdnTables, read_extensions=no_extensions) -> Union[OperationResponse[Domain], ErrorResponse]:
     """
     Retrieves information about a domain using EPP commands.
     Args:
@@ -101,7 +104,8 @@ def epp_domains_Info(epp_client: EPPClient, domain_name: str, client_transaction
     success, code, response = epp_client.send_and_get_response(eppxml)
     
     if success == True:
-        domainresp = parse_domain_response(response, client_transaction_id=client_transaction_id, idn_tables=idn_tables)
+        domainresp = parse_domain_response(response, client_transaction_id=client_transaction_id, idn_tables=idn_tables,
+                                           read_extensions=read_extensions)
         return domainresp
     else:
         errorresp = get_epp_error_response(response, client_transaction_id=client_transaction_id)

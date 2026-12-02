@@ -13,16 +13,19 @@ from registry_adapter.epp.commands.contact.delete import epp_contacts_Delete
 from registry_adapter.epp.commands.contact.info import epp_contacts_Info
 from registry_adapter.epp.commands.contact.transfer import epp_contacts_Transfer
 from registry_adapter.epp.commands.contact.update import epp_contacts_Update
+from registry_adapter.epp.member_hooks import MemberHooks
 from registry_adapter.epp.session.epp_client import EPPClient
 
 
 class EppContactGateway:
     """The contact commands over EPP. EPP has no full update, so `replace` is derived from `<update>`, and refuses
-    what RFC 5733 cannot clear."""
+    what RFC 5733 cannot clear. The EPP parts of the RPP extensions take part in create, info and update
+    (`MEMBERS["contact"]`)."""
 
-    def __init__(self, epp_client: EPPClient, ns_map: dict[str, str]):
+    def __init__(self, epp_client: EPPClient, ns_map: dict[str, str], extension_parts=()):
         self._epp_client = epp_client
         self._ns_map = ns_map
+        self._members = MemberHooks(extension_parts, "contact")
         self._steps = ReplacementSteps(
             read=self.info,
             prepare=contact_localization.as_stored,
@@ -36,13 +39,22 @@ class EppContactGateway:
         return epp_contacts_Check(self._epp_client, id, client_transaction_id=client_transaction_id, ns_map=self._ns_map)
 
     def info(self, id, client_transaction_id=None):
-        return epp_contacts_Info(self._epp_client, id, client_transaction_id=client_transaction_id, ns_map=self._ns_map)
+        return epp_contacts_Info(self._epp_client, id, client_transaction_id=client_transaction_id, ns_map=self._ns_map,
+                                 read_extensions=self._members.read)
 
     def create(self, contact, client_transaction_id=None):
-        return epp_contacts_Create(self._epp_client, contact, client_transaction_id=client_transaction_id, ns_map=self._ns_map)
+        elements = self._members.create(self._epp_client, contact.extensions, client_transaction_id)
+        if isinstance(elements, ErrorResponse):
+            return elements
+        return epp_contacts_Create(self._epp_client, contact, client_transaction_id=client_transaction_id, ns_map=self._ns_map,
+                                   extension_elements=elements)
 
     def update(self, update, client_transaction_id=None):
-        return epp_contacts_Update(self._epp_client, update, client_transaction_id=client_transaction_id, ns_map=self._ns_map)
+        elements = self._members.update(self._epp_client, update.extensions, client_transaction_id)
+        if isinstance(elements, ErrorResponse):
+            return elements
+        return epp_contacts_Update(self._epp_client, update, client_transaction_id=client_transaction_id, ns_map=self._ns_map,
+                                   extension_elements=elements)
 
     def replace(
         self, wanted: ContactReplacement, current: OperationResponse[Contact] | None = None, client_transaction_id=None,

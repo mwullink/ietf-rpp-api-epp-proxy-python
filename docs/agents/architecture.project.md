@@ -42,10 +42,13 @@ src/
 │   └── openapi.yaml         (generated)
 └── registry_adapter/
     ├── epp/
-    │   ├── session/         EPPClient: greeting, login, extensions
-    │   ├── xml/             codec (ns_map passed in), generated/
+    │   ├── session/         EPPClient: greeting, login (the URIs of the EPP extensions it is given), extensions
+    │   ├── epp_extensions/  one module per EPP extension the generic commands speak (sec_dns, idn, rgp): EppExtension
+    │   │                    (URI, prefix), its elements built and read; built_in.py, missing_extension.py
+    │   ├── xml/             codec (ns_map passed in), extension_elements.py, generated/
     │   ├── commands/        {domain,contact,host,message}/<operation>.py, shared/
     │   ├── gateways/        EppBackend, Epp*Gateway
+    │   ├── extensions/<name>/  the EPP part of an RPP extension, loaded by name (extension_part.py, member_hook(s).py)
     │   ├── idn_tables.py    lgr <-> EPP IDN table
     │   └── refusals.py, contact_refusal.py
     ├── sqlite/              the demo backend over SQLAlchemy: database, migrations, clients, the message queue, the
@@ -227,7 +230,8 @@ flow, the port and the EPP commands of one object.
    ids of a reply. [epp_client.py](../../src/registry_adapter/epp/session/epp_client.py) is the raw TCP+XML client
    (login/logout, `_parse_epp_response` reads the `<result code>`; codes matching
    `1xxx` = success). It keeps the extensions of the greeting for
-   `supports_extension`, and logs in with those of `LOGIN_EXTENSIONS` (secDNS, IDN and RGP) the server offers. Before
+   `supports_extension`, and logs in with those of `login_extensions` the server offers: the built-in ones (secDNS, IDN
+   and RGP, `epp_extensions/built_in.py`) and those of the EPP parts (`extension_part.login_extensions`). Before
    a command it asks the transport whether the server has closed the idle
    session (`closed_by_peer`) and logs in again if so. A failed send is sent once more on a new session, a failed
    receive never, because the server may have run the command. `xml/codec.py` renders a request with the namespace
@@ -235,6 +239,22 @@ flow, the port and the EPP commands of one object.
    `hosts="all"`), and parses a reply; `xml/generated/` holds xsdata-generated dataclasses for the EPP XSDs
    (domain-1.0, contact-1.0, secDNS-1.1, etc.). `idn_tables.py` maps a domain's `lgr` to the table of the EPP IDN
    extension and back, for the domain commands.
+   **EPP extensions** (RFC 5730 §2.7, #285) are two layers. (1) An EPP extension module (`epp_extensions/<name>.py`)
+   holds its `EppExtension` (URI, default prefix) and builds and reads its elements: `sec_dns` (`dnsSEC` of a create and
+   update, and of an INFO), `idn` (`idn`), `rgp` (`rgpStatus`, and the restore). The generic domain commands call
+   them for the drafts' members, and `missing_extension` answers 501 `UNIMPLEMENTED_EXTENSION` for data whose
+   extension the greeting lacks, before anything is sent. (2) The EPP part of an RPP extension
+   (`extensions/<name>/`, listed in `extensions/__init__.py` `PARTS`, none yet) maps the RPP extension onto EPP
+   extensions, not one to one: `EPP_EXTENSIONS` names those it uses (several parts may share one), `MEMBERS` its
+   `MemberHook`s by object (`domainName`, `contact`, `host`: `read(epp)`, `create(value)`, `update(ExtensionChange)`,
+   each giving xsdata elements for the command's `<extension>`), and `gateways(client, ns_map, parts)` its objects, which
+   `EppBackend.extension(id)` gives. The gateways call the hooks through `MemberHooks`: an INFO fills `extensions`, a
+   create and an update add the elements, and a part whose elements need an EPP extension the server lacks is a 501
+   `UNIMPLEMENTED_EXTENSION` per request (the session is opened per user, after start, so nothing is refused at start;
+   `EppBackend.connect` logs a warning). A value a hook cannot state raises `UnsupportedFeature`, answered before
+   anything is sent. The mapping is code only: the login names the parts' URIs, and an EPP extension whose URI
+   `rpp_epp_ns_map` does not name renders with its own prefix (one the map uses for another URI stops the app).
+   `main.compose` loads the parts. A test part is `tests/helper/epp_colour_part.py`.
 10. **`registry_adapter/common/`:** `transport/tcp_client.py` and `transport/tls.py` carry the bytes, and
     `xmlsafe/xml_helper.py` reads XML without entities or a DTD. `TCPClient` takes the `framing`: the length prefix
     counts itself (`LENGTH_INCLUDES_HEADER`, RFC 5734, the default) or the payload only (`LENGTH_OF_PAYLOAD`, RRI),
@@ -435,7 +455,14 @@ schemas, as the mappers validate with the extension's. Without the extension the
   part through `MemberHooks` (`registry_adapter/rri/member_hooks.py`): a list field (`contact`) is joined to the command's own, and a
   value RRI cannot state raises `UnsupportedFeature`, answered before anything is sent. The SQLite part names a `MemberHook`
   (`registry_adapter/sqlite/member_hook.py`: create, replace, change, read, delete in the gateway's unit of work) by object in `HOOKS`.
-  The RRI backend has no host commands and SQLite no hosts, so nothing calls a host hook yet; EPP has no hooks ([#285](https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/issues/285)).
+  The EPP part names a `MemberHook` (`registry_adapter/epp/member_hook.py`: `read(epp)`, `create(value)`, `update(change)`, each
+  giving elements of its EPP extensions) by object in `MEMBERS` (`domainName`, `contact`, `host`), called through `MemberHooks`
+  (`registry_adapter/epp/member_hooks.py`). EPP updates by difference: `difference()` of the domain, the host and the contact
+  puts an `ExtensionChange(before, after)` (`core/model/shared/extension_change.py`) in the `extensions` of the change set
+  (`DomainUpdate`, `HostUpdate`, `ContactUpdate`, each an `Extensible`) for every extension whose value the replacement
+  changes, and `changes_nothing` reads them; the hook's `read` gives the empty value where the reply has none, so a
+  replacement that repeats the read sends nothing (#285).
+  The RRI backend has no host commands and SQLite no hosts, so only EPP calls a host hook.
 
 The rri extension's `RequestContactMembers` (`extensions/rri/rpp/mapping/request_contact_members.py`) maps the request contacts
 `generalRequest` and `abuse` to its `DomainRequestContacts`, which its RRI hook (`registry_adapter/rri/extensions/rri/domain_members.py`)
@@ -608,7 +635,7 @@ each and calls its `register(registry)` ([registration/](../../src/registration/
 | the OpenAPI fragment of its paths (built from the OpenAPI document of the drafts), and the package of its handlers (every operationId is a fully qualified function name, or names the module of its handler) | `create_app` (`add_registered_paths`, `ExtensionResolver`), per app |
 | the presets and the profiles it brings | `Definitions.load(registry)` in `create_app`, per app: nothing of them is process-global, and an app without the extension does not know them |
 | its objects | `PresetMiddleware` and discovery, through the extension's schema |
-| (not part of the registration) its part of a backend | the backend lists the extensions it holds in its own package, `registry_adapter/<backend>/extensions/__init__.py`: `PARTS = {extension id: part module path}`, plain strings, so that importing it imports no extension (a test checks each key against the `EXTENSION_ID` of its extension). The registration names no backend. `registry_setup.backend_parts` takes the entries of the registered extensions; a backend without that package (EPP) holds none. The backend then loads the parts: the SQLite backend imports `registry_adapter.sqlite.extensions.<name>`, which has `PART` (its tables, in a metadata of their own, with a schema version) and `gateways(context)`; the RRI backend imports `registry_adapter.rri.extensions.<name>`, which may have `gateways(client, parts)` (none for an extension of message types only), `MESSAGE_TYPES` and `MEMBERS` (`MemberHook`s by object) |
+| (not part of the registration) its part of a backend | the backend lists the extensions it holds in its own package, `registry_adapter/<backend>/extensions/__init__.py`: `PARTS = {extension id: part module path}`, plain strings, so that importing it imports no extension (a test checks each key against the `EXTENSION_ID` of its extension). The registration names no backend. `registry_setup.backend_parts` takes the entries of the registered extensions; a backend without that package holds none. The backend then loads the parts: the SQLite backend imports `registry_adapter.sqlite.extensions.<name>`, which has `PART` (its tables, in a metadata of their own, with a schema version) and `gateways(context)`; the RRI backend imports `registry_adapter.rri.extensions.<name>`, which may have `gateways(client, parts)` (none for an extension of message types only), `MESSAGE_TYPES` and `MEMBERS` (`MemberHook`s by object); the EPP backend imports `registry_adapter.epp.extensions.<name>`, which has `EPP_EXTENSIONS` and may have `gateways(client, ns_map, parts)` and `MEMBERS` (see the EPP adapter in [Module boundaries](#module-boundaries)) |
 | the leaves it adds to the backend profile (`objects`, `extensions` and `presets` are added to the generic profile's, other leaves are new) | `BackendProfile.from_layers(..., extra_leaves=...)`: the list of leaves stays closed, and without the extension a leaf of it is unknown |
 
 An extension may build on the definitions of another: a `$ref` of its schema to a definition that another extension defines
@@ -752,7 +779,8 @@ counts as the first kind. A PATCH that EPP could do once the proxy has read the 
 is the second kind.
 
 The third kind is known only from the EPP greeting, which mappers cannot reach, so the
-`epp_*` function checks `supports_extension` and `raise_registry_error` renders the result.
+`epp_*` function (`missing_extension`), or the gateway for an EPP part (`MemberHooks`), checks `supports_extension`
+and `raise_registry_error` renders the result.
 
 ## Wire contract
 

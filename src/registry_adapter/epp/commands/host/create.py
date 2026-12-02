@@ -5,17 +5,19 @@ from registry_adapter.epp.commands.host.common import addr_types, header_of, sen
 from registry_adapter.epp.commands.shared.epp_response import cl_trid, epp_datetime, find_res_data
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
+from registry_adapter.epp.xml.extension_elements import extension_of
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.host_1_0 import Create, CreData
 
 
-def host_create(host: Host, rpp_cl_trid: str) -> Epp:
+def host_create(host: Host, rpp_cl_trid: str, extension_elements=()) -> Epp:
     create = Create(name=host.name, addr=addr_types(host.ipv4, host.ipv6))
-    return Epp(command=CommandType(create=ReadWriteType(other_element=create), cl_trid=rpp_cl_trid))
+    return Epp(command=CommandType(create=ReadWriteType(other_element=create), extension=extension_of(extension_elements),
+                                   cl_trid=rpp_cl_trid))
 
 
-def create_host_xml(host: Host, client_request_id=None, *, ns_map: dict[str, str]) -> str:
-    return epp_to_str(host_create(host, cl_trid(client_request_id)), ns_map)
+def create_host_xml(host: Host, client_request_id=None, *, ns_map: dict[str, str], extension_elements=()) -> str:
+    return epp_to_str(host_create(host, cl_trid(client_request_id), extension_elements), ns_map)
 
 
 def parse_host_create_response(xml_string: str, client_transaction_id: str | None) -> OperationResponse[Host]:
@@ -26,10 +28,10 @@ def parse_host_create_response(xml_string: str, client_transaction_id: str | Non
     return OperationResponse(payload=host, **header_of(epp, client_transaction_id))
 
 
-def epp_hosts_Create(epp_client: EPPClient, host: Host, client_transaction_id=None, *, ns_map: dict[str, str]) -> OperationResponse[Host] | ErrorResponse:
+def epp_hosts_Create(epp_client: EPPClient, host: Host, client_transaction_id=None, *, ns_map: dict[str, str], extension_elements=()) -> OperationResponse[Host] | ErrorResponse:
     return send(
         epp_client,
-        create_host_xml(host, client_request_id=client_transaction_id, ns_map=ns_map),
+        create_host_xml(host, client_request_id=client_transaction_id, ns_map=ns_map, extension_elements=extension_elements),
         lambda response: parse_host_create_response(response, client_transaction_id),
         client_transaction_id,
     )

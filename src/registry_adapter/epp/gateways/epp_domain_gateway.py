@@ -15,16 +15,19 @@ from registry_adapter.epp.commands.domain.restore import epp_domains_Restore
 from registry_adapter.epp.commands.domain.transfer import epp_domains_Transfer
 from registry_adapter.epp.commands.domain.update import epp_domains_Update
 from registry_adapter.epp.idn_tables import IdnTables
+from registry_adapter.epp.member_hooks import MemberHooks
 from registry_adapter.epp.session.epp_client import EPPClient
 
 
 class EppDomainGateway:
-    """The domain commands over EPP. EPP has no full update, so `replace` is derived from `<update>`."""
+    """The domain commands over EPP. EPP has no full update, so `replace` is derived from `<update>`. The EPP parts of the
+    RPP extensions take part in create, info and update (`MEMBERS["domainName"]`)."""
 
-    def __init__(self, epp_client: EPPClient, ns_map: dict[str, str], idn_tables: IdnTables):
+    def __init__(self, epp_client: EPPClient, ns_map: dict[str, str], idn_tables: IdnTables, extension_parts=()):
         self._epp_client = epp_client
         self._ns_map = ns_map
         self._idn_tables = idn_tables
+        self._members = MemberHooks(extension_parts, "domainName")
         self._steps = ReplacementSteps(
             read=self.info,
             difference=domain_difference.difference,
@@ -36,13 +39,22 @@ class EppDomainGateway:
         return epp_domains_Check(self._epp_client, name, client_transaction_id=client_transaction_id, ns_map=self._ns_map)
 
     def info(self, name, client_transaction_id=None):
-        return epp_domains_Info(self._epp_client, name, client_transaction_id=client_transaction_id, ns_map=self._ns_map, idn_tables=self._idn_tables)
+        return epp_domains_Info(self._epp_client, name, client_transaction_id=client_transaction_id, ns_map=self._ns_map, idn_tables=self._idn_tables,
+                                read_extensions=self._members.read)
 
     def create(self, domain, client_transaction_id=None):
-        return epp_domains_Create(self._epp_client, domain, client_transaction_id=client_transaction_id, ns_map=self._ns_map, idn_tables=self._idn_tables)
+        elements = self._members.create(self._epp_client, domain.extensions, client_transaction_id)
+        if isinstance(elements, ErrorResponse):
+            return elements
+        return epp_domains_Create(self._epp_client, domain, client_transaction_id=client_transaction_id, ns_map=self._ns_map, idn_tables=self._idn_tables,
+                                  extension_elements=elements)
 
     def update(self, update, client_transaction_id=None):
-        return epp_domains_Update(self._epp_client, update, client_transaction_id=client_transaction_id, ns_map=self._ns_map)
+        elements = self._members.update(self._epp_client, update.extensions, client_transaction_id)
+        if isinstance(elements, ErrorResponse):
+            return elements
+        return epp_domains_Update(self._epp_client, update, client_transaction_id=client_transaction_id, ns_map=self._ns_map,
+                                  extension_elements=elements)
 
     def replace(
         self, wanted: DomainReplacement, current: OperationResponse[Domain] | None = None, client_transaction_id=None,

@@ -13,6 +13,7 @@ from registry_adapter.epp.commands.shared.epp_response import (
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated.contact_1_0 import CreData, InfData, Info, PostalInfoEnumType
+from registry_adapter.epp.xml.extension_elements import no_extensions
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 
 
@@ -29,8 +30,9 @@ def info_contact_xml(id: str, client_request_id=None, *, ns_map: dict[str, str])
     return epp_to_str(contact_info(id, cl_trid(client_request_id)), ns_map)
 
 
-def parse_contact_response(xml_string: str, client_transaction_id: str) -> Union[OperationResponse[Contact], ErrorResponse]:
-    """Parses an EPP contact create/info response: the payload is the contact."""
+def parse_contact_response(xml_string: str, client_transaction_id: str, read_extensions=no_extensions) -> Union[OperationResponse[Contact], ErrorResponse]:
+    """Parses an EPP contact create/info response: the payload is the contact, with what `read_extensions` reads of the
+    RPP extensions."""
     epp = str_to_epp(xml_string)
     header = parse_epp_response_header(epp)
     if client_transaction_id is None:
@@ -84,12 +86,13 @@ def parse_contact_response(xml_string: str, client_transaction_id: str) -> Union
         crID=getattr(data, "cr_id", None) if data else None,
         upID=(getattr(data, "up_id", None) or None) if data else None,
         authInfo=AuthInfo(pw=pw, hash=None) if pw is not None else None,
+        extensions=read_extensions(epp),
     )
 
     return OperationResponse(payload=contact, **header)
 
 
-def epp_contacts_Info(epp_client: EPPClient, id: str, client_transaction_id=None, *, ns_map: dict[str, str]) -> Union[OperationResponse[Contact], ErrorResponse]:
+def epp_contacts_Info(epp_client: EPPClient, id: str, client_transaction_id=None, *, ns_map: dict[str, str], read_extensions=no_extensions) -> Union[OperationResponse[Contact], ErrorResponse]:
     """
     Retrieves information about a contact using EPP commands.
     Args:
@@ -103,7 +106,7 @@ def epp_contacts_Info(epp_client: EPPClient, id: str, client_transaction_id=None
     success, code, response = epp_client.send_and_get_response(eppxml)
     
     if success == True:
-        contactresp = parse_contact_response(response, client_transaction_id=client_transaction_id)
+        contactresp = parse_contact_response(response, client_transaction_id=client_transaction_id, read_extensions=read_extensions)
         return contactresp
     else:
         errorresp = get_epp_error_response(response, client_transaction_id=client_transaction_id)

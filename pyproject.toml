@@ -173,7 +173,11 @@ id = "generic-not-extensions"
 name = "No generic package imports an extension"
 type = "forbidden"
 source_modules = [
-    "api_docs", "core", "registration", "rpp", "settings", "registry_adapter.common", "registry_adapter.epp",
+    "api_docs", "core", "registration", "rpp", "settings", "registry_adapter.common",
+    "registry_adapter.epp.commands", "registry_adapter.epp.contact_refusal", "registry_adapter.epp.epp_extensions",
+    "registry_adapter.epp.extension_part", "registry_adapter.epp.gateways", "registry_adapter.epp.idn_tables",
+    "registry_adapter.epp.member_hook", "registry_adapter.epp.member_hooks", "registry_adapter.epp.refusals",
+    "registry_adapter.epp.session", "registry_adapter.epp.xml",
     "registry_adapter.rri.commands", "registry_adapter.rri.extension_part", "registry_adapter.rri.gateways",
     "registry_adapter.rri.message_type",
     "registry_adapter.rri.result_codes", "registry_adapter.rri.session", "registry_adapter.rri.statuses",
@@ -406,6 +410,25 @@ forbidden_modules = [
     "extensions.authinfo.register_authinfo", "extensions.release.register_release", "extensions.verification.register_verification", "rpp", "core.flows",
     "core.session", "registration", "settings",
 ]
+
+[[tool.importlinter.contracts]]
+id = "epp-common-not-extensions"
+name = "The common part of the EPP backend does not import the part of an extension, which it loads by name"
+type = "forbidden"
+source_modules = [
+    "registry_adapter.epp.commands", "registry_adapter.epp.contact_refusal", "registry_adapter.epp.epp_extensions",
+    "registry_adapter.epp.extension_part", "registry_adapter.epp.gateways", "registry_adapter.epp.idn_tables",
+    "registry_adapter.epp.member_hook", "registry_adapter.epp.member_hooks", "registry_adapter.epp.refusals",
+    "registry_adapter.epp.session", "registry_adapter.epp.xml",
+]
+forbidden_modules = ["registry_adapter.epp.extensions"]
+
+[[tool.importlinter.contracts]]
+id = "epp-extensions-core-only"
+name = "The EPP part of an extension imports the core of an extension only"
+type = "forbidden"
+source_modules = ["registry_adapter.epp.extensions"]
+forbidden_modules = ["extensions.*.rpp", "extensions.*.core.flows", "rpp", "core.flows", "core.session", "registration", "settings"]
 
 [[tool.importlinter.contracts]]
 id = "sqlite-common-not-extensions"

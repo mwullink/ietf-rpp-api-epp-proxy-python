@@ -5,6 +5,7 @@ from registry_adapter.epp.commands.host.common import header_of, send
 from registry_adapter.epp.commands.shared.epp_response import cl_trid, epp_datetime, find_res_data, status_reasons
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
+from registry_adapter.epp.xml.extension_elements import no_extensions
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.host_1_0 import InfData, Info, IpType
 
@@ -25,8 +26,8 @@ def _addresses(data: InfData) -> tuple[list[str] | None, list[str] | None]:
     return addresses[IpType.V4] or None, addresses[IpType.V6] or None
 
 
-def parse_host_response(xml_string: str, client_transaction_id: str | None) -> OperationResponse[Host] | ErrorResponse:
-    """Parses an EPP host info response."""
+def parse_host_response(xml_string: str, client_transaction_id: str | None, read_extensions=no_extensions) -> OperationResponse[Host] | ErrorResponse:
+    """Parses an EPP host info response, with what `read_extensions` reads of the RPP extensions."""
     epp = str_to_epp(xml_string)
     data = find_res_data(epp, InfData)
     ipv4, ipv6 = _addresses(data)
@@ -43,14 +44,15 @@ def parse_host_response(xml_string: str, client_transaction_id: str | None) -> O
         crDate=epp_datetime(data.cr_date),
         upDate=epp_datetime(data.up_date),
         trDate=epp_datetime(data.tr_date),
+        extensions=read_extensions(epp),
     )
     return OperationResponse(payload=host, **header_of(epp, client_transaction_id))
 
 
-def epp_hosts_Info(epp_client: EPPClient, host_name: str, client_transaction_id=None, *, ns_map: dict[str, str]) -> OperationResponse[Host] | ErrorResponse:
+def epp_hosts_Info(epp_client: EPPClient, host_name: str, client_transaction_id=None, *, ns_map: dict[str, str], read_extensions=no_extensions) -> OperationResponse[Host] | ErrorResponse:
     return send(
         epp_client,
         info_host_xml(host_name, client_request_id=client_transaction_id, ns_map=ns_map),
-        lambda response: parse_host_response(response, client_transaction_id),
+        lambda response: parse_host_response(response, client_transaction_id, read_extensions),
         client_transaction_id,
     )

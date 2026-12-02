@@ -13,7 +13,8 @@ from registry_adapter.epp.epp_extensions.rgp import RGP
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated.domain_1_0 import ChgType, Update
-from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ExtAnyType, ReadWriteType
+from registry_adapter.epp.xml.extension_elements import extension_of
+from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 
 
 def domain_restore(restore: DomainRestore, rpp_cl_trid: str) -> Epp:
@@ -21,7 +22,7 @@ def domain_restore(restore: DomainRestore, rpp_cl_trid: str) -> Epp:
     return Epp(
         command=CommandType(
             update=ReadWriteType(other_element=Update(name=restore.name.upper(), chg=ChgType())),
-            extension=ExtAnyType(other_element=[rgp.restore_element(restore)]),
+            extension=extension_of([rgp.restore_element(restore)]),
             cl_trid=rpp_cl_trid,
         )
     )

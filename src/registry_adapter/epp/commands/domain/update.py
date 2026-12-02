@@ -14,7 +14,8 @@ from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated.domain_1_0 import (
     AddRemType, AuthInfoChgType, ChgType, ContactAttrType, ContactType, StatusType, StatusValueType, Update,
 )
-from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ExtAnyType, ReadWriteType
+from registry_adapter.epp.xml.extension_elements import extension_of
+from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, ReadWriteType
 from registry_adapter.epp.xml.generated.eppcom_1_0 import PwAuthInfoType
 
 
@@ -22,7 +23,7 @@ def _status_types(labels: list[str] | None, reasons: dict[str, str] | None = Non
     return [StatusType(s=StatusValueType(label), value=(reasons or {}).get(label, "")) for label in labels or []]
 
 
-def domain_update(domain_update: DomainUpdate, rpp_cl_trid: str) -> Epp:
+def domain_update(domain_update: DomainUpdate, rpp_cl_trid: str, extension_elements=()) -> Epp:
     update = Update(name=domain_update.name.upper())
 
     set_registrant = False
@@ -89,14 +90,14 @@ def domain_update(domain_update: DomainUpdate, rpp_cl_trid: str) -> Epp:
     return Epp(
         command=CommandType(
             update=ReadWriteType(other_element=update),
-            extension=ExtAnyType(other_element=[sec_dns_update]) if sec_dns_update else None,
+            extension=extension_of([*([sec_dns_update] if sec_dns_update else []), *extension_elements]),
             cl_trid=rpp_cl_trid,
         )
     )
 
 
-def create_domain_update_xml(domain_update_model: DomainUpdate, client_request_id=None, *, ns_map: dict[str, str]) -> str:
-    return epp_to_str(domain_update(domain_update_model, cl_trid(client_request_id)), ns_map)
+def create_domain_update_xml(domain_update_model: DomainUpdate, client_request_id=None, *, ns_map: dict[str, str], extension_elements=()) -> str:
+    return epp_to_str(domain_update(domain_update_model, cl_trid(client_request_id), extension_elements), ns_map)
 
 
 def parse_domain_update_response(xml_string: str, client_transaction_id: str | None) -> Union[OperationResponse[None], ErrorResponse]:
@@ -108,13 +109,14 @@ def parse_domain_update_response(xml_string: str, client_transaction_id: str | N
     return OperationResponse(**header)
 
 
-def epp_domains_Update(epp_client: EPPClient, domain_update: DomainUpdate, client_transaction_id=None, *, ns_map: dict[str, str]) -> Union[OperationResponse[None], ErrorResponse]:
+def epp_domains_Update(epp_client: EPPClient, domain_update: DomainUpdate, client_transaction_id=None, *, ns_map: dict[str, str], extension_elements=()) -> Union[OperationResponse[None], ErrorResponse]:
     """
     Updates a domain using EPP commands.
     Args:
         epp_client (EPPClient): The EPP client instance.
         domain_update (DomainUpdate): The domain update object.
         client_transaction_id (str): The client transaction ID for the request.
+        extension_elements: The elements of the EPP extensions the RPP extensions change.
     Returns:
         OperationResponse[Domain]: The response from the EPP server.
     """
@@ -122,7 +124,8 @@ def epp_domains_Update(epp_client: EPPClient, domain_update: DomainUpdate, clien
     missing = missing_extension(epp_client, SEC_DNS, "DNSSEC", dns_sec, client_transaction_id)
     if missing:
         return missing
-    eppxml = create_domain_update_xml(domain_update, client_request_id=client_transaction_id, ns_map=ns_map)
+    eppxml = create_domain_update_xml(domain_update, client_request_id=client_transaction_id, ns_map=ns_map,
+                                      extension_elements=extension_elements)
     success, code, response = epp_client.send_and_get_response(eppxml)
     
     if success == True:
