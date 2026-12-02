@@ -5,6 +5,7 @@ from core.model.host.host_replacement import HostReplacement
 from core.model.host.host_update import HostUpdate
 from core.model.host.host_update_changes import HostUpdateChanges
 from core.model.shared.client_statuses import client_statuses, status_changes
+from core.model.shared.extension_changes import extension_changes
 
 
 def _addresses_missing_from(addresses: list[str] | None, others: list[str] | None) -> list[str]:
@@ -33,8 +34,9 @@ def difference(current: Host, wanted: HostReplacement) -> HostUpdate:
         new_name=wanted.new_name if wanted.new_name.lower() != current.name.lower() else None,
         add=add or None,
         remove=remove or None,
+        extensions=extension_changes(current.extensions, wanted.extensions),
     )
 
 
 def changes_nothing(update: HostUpdate) -> bool:
-    return update.new_name is None and update.add is None and update.remove is None
+    return update.new_name is None and update.add is None and update.remove is None and not update.extensions

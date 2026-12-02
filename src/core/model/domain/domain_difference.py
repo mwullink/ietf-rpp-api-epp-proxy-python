@@ -9,6 +9,7 @@ from core.model.domain.domains import (
 )
 from core.model.shared.client_statuses import client_statuses, status_changes
 from core.model.shared.common import password_of
+from core.model.shared.extension_changes import extension_changes
 from core.model.shared.stated_members import stated
 
 REGISTRANT = "registrant"
@@ -175,8 +176,9 @@ def difference(current: Domain, wanted: DomainReplacement) -> DomainUpdate:
         add=add if add.ns or add.contacts or add.dnsSEC or add.status else None,
         remove=remove if remove.ns or remove.contacts or remove.dnsSEC or remove.status else None,
         change=_auth_info_change(current, wanted),
+        extensions=extension_changes(current.extensions, wanted.extensions),
     )
 
 
 def changes_nothing(update: DomainUpdate) -> bool:
-    return update.add is None and update.remove is None and update.change is None
+    return update.add is None and update.remove is None and update.change is None and not update.extensions
