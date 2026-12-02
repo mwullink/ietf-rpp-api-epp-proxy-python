@@ -1,12 +1,15 @@
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from core.model.shared.extensible import Extensible
+
 
 @dataclass(kw_only=True)
-class HostReplacement:
+class HostReplacement(Extensible):
     """The wanted state of the members of a host a client may replace. An omitted member is cleared.
 
     `name` is the name the host has now, `new_name` the one it is to have. `status` holds client statuses only.
+    What the extensions add is `extensions` (`Extensible`).
     """
     name: str
     new_name: str

@@ -1,6 +1,7 @@
 from core.result.result_code import ResultCode
 from registry_adapter.rri.commands.contact.common import CONTACT_CODES, REQUEST, contact_from_rri
 from registry_adapter.rri.commands.shared.rri_command import data_of, refused, run
+from registry_adapter.rri.member_hooks import MemberHooks
 from registry_adapter.rri.xml.generated.contact_5_0 import Info, InfoData
 
 
@@ -20,9 +21,9 @@ def not_found(handle: str, what: str, client_transaction_id):
     return refused(ResultCode.OBJECT_DOES_NOT_EXIST, f"{handle} is not {what}", client_transaction_id)
 
 
-def rri_contact_info(client, handle: str, client_transaction_id=None, members: dict | None = None):
+def rri_contact_info(client, handle: str, client_transaction_id=None, members: MemberHooks | None = None):
     """Contact INFO of a PERSON or an ORG. A REQUEST contact is a request contact, not a contact (gap Q2). `members` are
-    the contact members of the extensions (`MEMBERS["contact"]`, by extension id), which read what they add."""
+    the hooks of the extensions for a contact (`MEMBERS["contact"]`), which read what they add."""
     resp = rri_info(client, handle, client_transaction_id)
     data = getattr(resp, "payload", None)
     if data is None:
@@ -30,5 +31,6 @@ def rri_contact_info(client, handle: str, client_transaction_id=None, members: d
     if is_request(data):
         return not_found(handle, "a contact", client_transaction_id)
     resp.payload = contact_from_rri(data)
-    resp.payload.extensions = {extension_id: member.read(data) for extension_id, member in (members or {}).items()}
+    if members is not None:
+        resp.payload.extensions = members.read(data)
     return resp

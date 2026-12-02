@@ -14,17 +14,20 @@ def _atmosphere(rpp: dict) -> Atmosphere:
 
 
 class AtmosphereMapper:
-    """The member mapper of the planets extension (`MemberMapper`) for the atmosphere of a planet."""
+    """The member mapper of the planets extension (`MemberMapper` of rpp/mapping/shared) for the atmosphere of a planet."""
     extension_id = EXTENSION_ID
     members = (MEMBER,)
 
-    def to_model(self, members: dict) -> Atmosphere:
-        return _atmosphere(members[MEMBER])
+    def to_model(self, members: dict) -> Atmosphere | None:
+        """The atmosphere a request states; none (a full update without it) removes the stored one."""
+        return _atmosphere(members[MEMBER]) if MEMBER in members else None
 
     def to_changes(self, values: dict, cleared: frozenset[str]) -> AtmosphereChanges:
         if MEMBER in values:
             return AtmosphereChanges(atmosphere=_atmosphere(values[MEMBER]))
         return AtmosphereChanges(removed=True)
 
-    def to_rpp(self, value: Atmosphere) -> dict:
+    def to_rpp(self, value: Atmosphere | None) -> dict:
+        if value is None:
+            return {}
         return {MEMBER: RPPAtmosphere(pressure=value.pressure, dominantGas=value.dominantGas).to_rpp()}

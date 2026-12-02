@@ -22,7 +22,7 @@ def _member(operation: RPPPatchOperation, extensions) -> str:
     if operation.match is not None:
         raise ValueError("'match' selects an element of an array, and no member of a planet is one")
     member = operation.path[1:] if operation.path.startswith("/") else operation.path
-    added = PLANET_MEMBERS.members(extensions)    # the members of the extensions of the preset, changed as a whole
+    added = PLANET_MEMBERS.members("planet.update", extensions)    # the members of the extensions of the preset, changed as a whole
     if member not in (*CHANGEABLE, *added):
         raise ValueError(f"Path '{operation.path}' cannot be changed")
     if operation.op == "remove" and member not in (*REMOVABLE, *added):
@@ -50,7 +50,7 @@ def rpp_to_model(rpp: list, extensions: tuple[str, ...] = ()) -> PlanetChanges:
         validate_request_schema("planet.update", {**BASE, member: operation.value}, extensions, member=member)
         values[member] = operation.value
         cleared.discard(member)
-    added = PLANET_MEMBERS.members(extensions)
+    added = PLANET_MEMBERS.members("planet.update", extensions)
     own = {member: value for member, value in values.items() if member not in added}
     update = parse_rpp(RPPPlanetUpdate, {**BASE, **own}) if own else None
     return PlanetChanges(
@@ -58,4 +58,4 @@ def rpp_to_model(rpp: list, extensions: tuple[str, ...] = ()) -> PlanetChanges:
         mass=update.mass if "mass" in values else None,
         authInfo=auth_info.rpp_to_model(update.authInfo) if "authInfo" in values else None,
         cleared=frozenset(cleared & {*REMOVABLE}),
-        extensions=PLANET_MEMBERS.changes(values, cleared, extensions))
+        extensions=PLANET_MEMBERS.changes(values, cleared, "planet.update", extensions))

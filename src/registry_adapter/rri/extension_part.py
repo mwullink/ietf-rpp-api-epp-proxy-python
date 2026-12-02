@@ -11,12 +11,10 @@ class RriExtensionPart:
     """The RRI part of an extension: the gateways it gives a session, and the notifications of the registry it has message types
     for. The module of an extension (`registry_adapter.rri.extensions.<name>`) may have `gateways(client, parts)` (an extension of
     message types only has none; `parts` are the parts of every extension of the backend, for the hooks of other extensions),
-    `MESSAGE_TYPES`, and `MEMBERS`: the hooks by which it takes part in the commands of another extension or of the base objects, by
-    target (`hooks(parts, target)` finds those of a target; each target's owner states what a hook is):
-    - `contact`: `read(InfoData)` gives the extension's typed object of a contact INFO, `fields(object)` the fields of CREATE and UPDATE
-      that state it;
-    - `organisation`: a callable that gives the extension's typed object of a regacc INFO;
-    - `releaseProcess.create`: `fields(object)` gives the fields of TRANSIT that the extension's typed object states."""
+    `MESSAGE_TYPES`, and `MEMBERS`: the hooks by which it takes part in the commands of an object of RPP or of another extension, by
+    object (`domainName`, `contact`, `organisation`, `releaseProcess`), each a `MemberHook` (`read(InfoData)` gives the extension's
+    typed value of an INFO, `fields(value)` the fields of a command that state it), which the object's gateway calls through
+    `MemberHooks`."""
     extension_id: str
     gateways: Callable[[RriClient, Sequence["RriExtensionPart"]], object] | None = None
     message_types: tuple[RriMessageType, ...] = ()

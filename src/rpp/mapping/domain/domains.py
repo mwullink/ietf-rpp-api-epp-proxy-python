@@ -54,15 +54,13 @@ def check_requested(requested: frozenset[str], *, profile: BackendProfile) -> fr
     return requested
 
 
-def _rpp_to_contacts(domain_rpp: RPPDomain, requests: list[tuple[str, str]], profile: BackendProfile,
-                     ) -> list[ContactReference] | None:
-    """The registrant, the labelled contacts, and the contacts the members of the extensions stand for, by their roles."""
+def _rpp_to_contacts(domain_rpp: RPPDomain, profile: BackendProfile) -> list[ContactReference] | None:
+    """The registrant and the labelled contacts."""
     contacts = []
     if domain_rpp.registrant is not None:
         contacts.append(ContactReference(id=domain_rpp.registrant.id, types=[REGISTRANT]))
     for contact in domain_rpp.contacts or []:
         contacts.append(ContactReference(id=contact.object.id, types=[check_contact_label(contact.label, profile)]))
-    contacts += [ContactReference(id=contact_id, types=[role]) for role, contact_id in requests]
     check_registrants(sum(REGISTRANT in contact.types for contact in contacts), profile)
     return contacts or None
 
@@ -112,7 +110,7 @@ def rpp_to_model(rpp: dict, *, profile: BackendProfile) -> Domain:
     validate_schema("domainName.create", rpp, extensions=profile.extensions)
     DOMAIN_MEMBERS.check(rpp, profile.extensions)    # before step 2: an extension's refusal is not a broken profile constraint
     validate_request_schema("domainName.create", rpp, extensions=profile.extensions)
-    rpp, requests = DOMAIN_MEMBERS.split(rpp, "domainName.create", profile.extensions)
+    rpp, held = DOMAIN_MEMBERS.split(rpp, "domainName.create", profile.extensions)
     domain_rpp = parse_rpp(RPPDomain, rpp)
     reject_set(status=domain_rpp.status)
     ns, dns_sec, records = _rpp_to_delegation(domain_rpp, profile)
@@ -122,9 +120,10 @@ def rpp_to_model(rpp: dict, *, profile: BackendProfile) -> Domain:
         ns=ns,
         dnsSEC=dns_sec,
         records=records or None,
-        contacts=_rpp_to_contacts(domain_rpp, requests, profile),
+        contacts=_rpp_to_contacts(domain_rpp, profile),
         processes=_rpp_to_processes(domain_rpp, profile),
         idn=_rpp_to_idn(domain_rpp, profile),
+        extensions=held,
     )
 
 
@@ -141,16 +140,13 @@ def _registrant_to_rpp(domain: Domain) -> RPPContactReference | None:
     return None
 
 
-def _contacts_to_rpp(domain: Domain, members: tuple[str, ...]) -> list[RPPLabelledContact] | None:
-    """The contacts other than the first registrant, which is `registrant`: further registrants are labelled so. The
-    roles that are `members` of their own are left out."""
+def _contacts_to_rpp(domain: Domain) -> list[RPPLabelledContact] | None:
+    """The contacts other than the first registrant, which is `registrant`: further registrants are labelled so."""
     contacts, first = [], True
     for contact in domain.contacts or []:
         for label in contact.types:
             if label == REGISTRANT and first:
                 first = False
-                continue
-            if label in members:
                 continue
             contacts.append(RPPLabelledContact(label=label, object=RPPContactReference(id=contact.id)))
     return contacts or None
@@ -166,7 +162,6 @@ def _idn_to_rpp(domain: Domain) -> tuple[str | None, str | None]:
 def model_to_rpp(domain: Domain, extensions: tuple[str, ...] = ()) -> dict:
     """Converts a Domain to its read representation, with the members the offered `extensions` add."""
     u_name, lgr = _idn_to_rpp(domain)
-    members = DOMAIN_MEMBERS.members("domainName.read", extensions)
     domain_dict = RPPDomain(
         name=domain.name,
         uName=u_name,
@@ -174,13 +169,13 @@ def model_to_rpp(domain: Domain, extensions: tuple[str, ...] = ()) -> dict:
         provMetadata=prov_metadata.model_to_rpp(domain),
         status=statuses.model_to_rpp(domain, "domainStatus"),
         registrant=_registrant_to_rpp(domain),
-        contacts=_contacts_to_rpp(domain, members),
+        contacts=_contacts_to_rpp(domain),
         nameservers=_nameservers_to_rpp(domain),
         dns=domain_dns.model_to_rpp(domain),
         subordinateHosts=[RPPHostReference(hostName=name) for name in domain.subordinateHosts or []] or None,
         expiryDate=domain.exDate,
         authInfo=auth_info.model_to_rpp(domain.authInfo),
     ).to_rpp()
-    domain_dict.update(DOMAIN_MEMBERS.to_rpp(domain, "domainName.read", extensions))
+    domain_dict.update(DOMAIN_MEMBERS.to_rpp(domain.extensions, "domainName.read", extensions))
     validate_schema("domainName.read", domain_dict, extensions=extensions)
     return domain_dict

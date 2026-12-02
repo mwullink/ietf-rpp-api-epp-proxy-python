@@ -13,7 +13,7 @@ OBJECT = "planet"
 def rpp_to_model(rpp: dict, extensions: tuple[str, ...] = ()) -> Planet:
     """Converts a create request."""
     validate_request_schema("planet.create", rpp, extensions)
-    own, members = PLANET_MEMBERS.split(rpp, extensions)
+    own, members = PLANET_MEMBERS.split(rpp, "planet.create", extensions)
     planet = parse_rpp(RPPPlanet, own)
     return Planet(id=planet.id, type=planet.type, radius=planet.radius, mass=planet.mass,
                   authInfo=auth_info.rpp_to_model(planet.authInfo), extensions=members)
@@ -26,6 +26,6 @@ def model_to_rpp(planet: Planet, requested: frozenset[str] = frozenset(), extens
         authInfo=auth_info.model_to_rpp(planet.authInfo), provMetadata=prov_metadata.model_to_rpp(planet),
         satellite=[RPPSatelliteReference(id=satellite) for satellite in planet.satellites],
     ).to_rpp()
-    rpp.update(PLANET_MEMBERS.to_rpp(planet.extensions, extensions))
+    rpp.update(PLANET_MEMBERS.to_rpp(planet.extensions, "planet.read", extensions))
     validate_schema("planet.read", rpp, extensions)
     return include_elements.visible(OBJECT, rpp, requested)

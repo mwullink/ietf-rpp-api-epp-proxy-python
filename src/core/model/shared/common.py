@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional
 
+from core.model.shared.extensible import Extensible
+
 @dataclass
 class Process:
     pass
@@ -18,7 +20,7 @@ def password_of(obj) -> Optional[str]:
 
 
 @dataclass(kw_only=True)
-class ProvisioningObject:
+class ProvisioningObject(Extensible):
     roid: Optional[str] = None
     status: Optional[List[str]] = None
     crDate: Optional[str] = None

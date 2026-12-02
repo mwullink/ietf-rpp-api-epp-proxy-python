@@ -8,12 +8,12 @@ from core.ports.replace_outcome import ReplaceOutcome
 from core.result.error_response import ErrorResponse
 from core.result.operation_response import OperationResponse
 from core.result.result_code import ResultCode
-from registry_adapter.rri.extension_part import hooks
 from registry_adapter.rri.commands.contact.check import rri_contact_check
 from registry_adapter.rri.commands.contact.create import rri_contact_create
 from registry_adapter.rri.commands.contact.info import rri_contact_info
 from registry_adapter.rri.commands.contact.update import rri_contact_update, same_contact
 from registry_adapter.rri.commands.shared.rri_command import refused
+from registry_adapter.rri.member_hooks import MemberHooks
 
 AUTH_INFO = "authInfo"
 
@@ -28,8 +28,8 @@ class RriContactGateway:
 
     def __init__(self, client, extension_parts=()):
         self.client = client
-        # What the extensions add to the contact commands, by extension id (`MEMBERS["contact"]`).
-        self._members = hooks(extension_parts, "contact")
+        # What the extensions add to the contact commands (`MEMBERS["contact"]`).
+        self._members = MemberHooks(extension_parts, "contact")
 
     def check(self, id, client_transaction_id=None):
         return rri_contact_check(self.client, id, client_transaction_id)
@@ -37,13 +37,9 @@ class RriContactGateway:
     def info(self, id, client_transaction_id=None):
         return rri_contact_info(self.client, id, client_transaction_id, self._members)
 
-    def _fields(self, extensions: dict) -> dict:
+    def _fields(self, extensions) -> dict:
         """The fields of CREATE and UPDATE that the typed objects of the extensions state."""
-        fields = {}
-        for extension_id, members in self._members.items():
-            if extension_id in extensions:
-                fields.update(members.fields(extensions[extension_id]))
-        return fields
+        return self._members.fields(extensions)
 
     def _update_fields(self, wanted: ContactReplacement, stored: Contact) -> tuple[dict, dict | None]:
         """The fields an UPDATE sends and the form the stored contact is compared in. An extension the replacement does not

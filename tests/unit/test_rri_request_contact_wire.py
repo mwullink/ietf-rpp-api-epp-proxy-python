@@ -10,6 +10,7 @@ from tests.helper.fake_epp_client import FakeEppClient
 from tests.helper.fake_rri_client import error, reply
 from tests.helper.epp_backends import epp_backends
 from tests.helper.profiles import EPP_PROFILE
+from tests.unit.test_presets_wire import BASE
 from tests.unit.test_rri_adapter import CONTACT_INFO, DOMAIN_INFO, NAME
 from tests.unit.test_rri_request_contacts import HANDLE, REQUEST_INFO, TEMPLATE
 from tests.unit.test_rri_wire import BODY_HEADERS, HEADERS, MEDIA_TYPE, setup
@@ -194,3 +195,27 @@ def test_a_domain_label_of_a_request_role_is_refused():
 
     assert response.status_code == 501 and response.headers["RPP-Code"] == "02102"
     assert all(not c.sent for c in clients)
+
+
+def test_under_a_preset_without_the_extension_a_domain_shows_no_request_contacts():
+    client, _ = setup(DOMAIN_INFO)
+
+    body = client.get(f"/domainNames/{NAME}", headers={**HEADERS, "RPP-Preset": f"preset={BASE};version=1.0"}).json()
+
+    assert "generalRequest" not in body and "abuse" not in body and "contacts" not in body
+
+
+def test_a_full_update_under_a_preset_without_the_extension_keeps_the_request_contacts():
+    client, clients = setup(DOMAIN_INFO, reply(), DOMAIN_INFO)
+
+    response = client.put(f"/domainNames/{NAME}", json={
+        "@type": "domainName", "registrant": {"@type": "contact", "id": "DENIC-1000022-HOLDER"},
+        "dns": {"@type": "dnsData", "records": [{"@type": "dnsRecord", "name": "@", "type": "a",
+                                                 "rdata": {"address": "192.0.2.99"}}]}},
+        headers={**BODY_HEADERS, "RPP-Preset": f"preset={BASE};version=1.0"})
+
+    assert response.status_code == 200, response.text
+    update = clients[0].sent[1]
+    assert "<domain:update>" in update and "192.0.2.99" in update
+    assert '<domain:contact role="generalrequest">DENIC-1000022-GENREQ</domain:contact>' in update
+    assert '<domain:contact role="abusecontact">DENIC-1000022-GENREQ</domain:contact>' in update

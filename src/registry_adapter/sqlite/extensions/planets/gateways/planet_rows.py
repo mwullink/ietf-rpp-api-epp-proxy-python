@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.model.shared.common import AuthInfo
+from core.model.shared.extension_values import ExtensionValues
 from extensions.planets.core.model.planet import Planet
 from extensions.planets.core.model.satellite import Satellite
 from registry_adapter.sqlite.extensions.planets.models.planet_row import PlanetRow
@@ -28,10 +29,10 @@ def satellite_ids(session: Session, planet_id: str) -> tuple[str, ...]:
     return tuple(session.scalars(select(SatelliteRow.id).where(SatelliteRow.planet_id == planet_id).order_by(SatelliteRow.id)))
 
 
-def members_of(session: Session, hooks: Mapping[str, MemberHook], object_id: str) -> dict[str, object]:
+def members_of(session: Session, hooks: Mapping[str, MemberHook], object_id: str) -> ExtensionValues:
     """What the extensions that add members hold for the object, by extension id."""
     read = {extension_id: hook.read(session, object_id) for extension_id, hook in hooks.items()}
-    return {extension_id: value for extension_id, value in read.items() if value is not None}
+    return ExtensionValues({extension_id: value for extension_id, value in read.items() if value is not None})
 
 
 def to_planet(session: Session, row: PlanetRow, reader: str, hooks: Mapping[str, MemberHook] = {}) -> Planet:

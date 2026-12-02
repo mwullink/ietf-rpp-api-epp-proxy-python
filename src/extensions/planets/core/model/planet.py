@@ -1,5 +1,5 @@
-from dataclasses import dataclass, field
-from typing import Mapping, Optional
+from dataclasses import dataclass
+from typing import Optional
 
 from core.model.shared.common import ProvisioningObject
 
@@ -19,4 +19,3 @@ class Planet(ProvisioningObject):
     mass: Optional[float] = None
     satellites: tuple[str, ...] = ()
     pending_transfer: bool = False
-    extensions: Mapping[str, object] = field(default_factory=dict)

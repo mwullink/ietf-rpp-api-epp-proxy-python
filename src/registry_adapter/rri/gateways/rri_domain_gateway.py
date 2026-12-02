@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime, timezone
 
+from core.capabilities.unsupported_feature import UnsupportedFeature
 from core.model.domain import domain_application
 from core.model.domain.domain_replacement import DomainReplacement
 from core.model.domain.domains import Domain, DomainUpdate
@@ -27,6 +28,7 @@ from registry_adapter.rri.commands.domain.info import rri_domain_info
 from registry_adapter.rri.commands.domain.restore import rri_domain_restore
 from registry_adapter.rri.commands.domain.update import rri_domain_chholder, rri_domain_chprov, rri_domain_update
 from registry_adapter.rri.commands.shared.rri_command import refused
+from registry_adapter.rri.member_hooks import MemberHooks
 
 logger = logging.getLogger(__name__)
 
@@ -71,15 +73,17 @@ class RriDomainGateway:
     """The domain commands of RRI. RRI updates a domain only by replacing it: UPDATE, or CHHOLDER when the holders
     change, sends the full state, and AuthInfo1 has commands of its own. A partial update is derived from it."""
 
-    def __init__(self, client, lgr: str | None = None):
+    def __init__(self, client, lgr: str | None = None, extension_parts=()):
         self.client = client
         self.lgr = lgr
+        # What the extensions add to the domain commands (`MEMBERS["domainName"]`).
+        self._members = MemberHooks(extension_parts, "domainName")
 
     def check(self, name, client_transaction_id=None):
         return rri_domain_check(self.client, name, client_transaction_id)
 
     def info(self, name, client_transaction_id=None):
-        return rri_domain_info(self.client, name, client_transaction_id, lgr=self.lgr)
+        return rri_domain_info(self.client, name, client_transaction_id, lgr=self.lgr, members=self._members)
 
     def restore_info(self, name, client_transaction_id=None):
         return self.info(name, client_transaction_id)
@@ -91,7 +95,10 @@ class RriDomainGateway:
         password = domain.authInfo.pw if domain.authInfo else None
         if password is not None and not valid_auth_info1(password):
             return bad_auth_info(client_transaction_id)
-        state = state_of_domain(domain)
+        try:
+            state = state_of_domain(domain, self._members)
+        except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
+            return refused(e.code, str(e), client_transaction_id)
         if not state.dnsentries(domain.name):
             return _no_dns_data(client_transaction_id)
         created = rri_domain_create(self.client, domain.name, state, client_transaction_id)
@@ -122,11 +129,16 @@ class RriDomainGateway:
             if isinstance(current, ErrorResponse):
                 return current
         stored: Domain = current.payload
-        before = state_of_domain(stored)
+        before = state_of_domain(stored, self._members)
+        # An extension the replacement does not state keeps what the registry holds; one it states replaces it.
+        try:
+            extension_fields = self._members.fields({**stored.extensions, **wanted.extensions})
+        except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
+            return refused(e.code, str(e), client_transaction_id)
         after = state_of(
             wanted.name, registrants=[wanted.registrant] if wanted.registrant else [],
             contacts=[(c.type, c.contact.id) for c in wanted.contacts], ns=wanted.ns, records=wanted.records,
-            dns_sec=wanted.dnsSEC,
+            dns_sec=wanted.dnsSEC, extension_fields=extension_fields,
         )
         if not after.dnsentries(wanted.name):
             return _no_dns_data(client_transaction_id)
@@ -181,7 +193,10 @@ class RriDomainGateway:
         if transfer.authInfo is None or not transfer.authInfo.pw:
             return refused(ResultCode.REQUIRED_PARAMETER_MISSING,
                            "A transfer on RRI needs the AuthInfo in RPP-Authorization", client_transaction_id)
-        state = state_of_domain(transfer.domain or Domain(name=transfer.name))
+        try:
+            state = state_of_domain(transfer.domain or Domain(name=transfer.name), self._members)
+        except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
+            return refused(e.code, str(e), client_transaction_id)
         if not state.dnsentries(transfer.name):
             return _no_dns_data(client_transaction_id)
         resp = rri_domain_chprov(self.client, transfer.name, state, transfer.authInfo.pw, client_transaction_id)

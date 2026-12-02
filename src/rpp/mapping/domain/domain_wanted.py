@@ -66,18 +66,19 @@ def rpp_to_model(
 ) -> DomainReplacement:
     """The replacement a domain representation asks for: a full update, or a read with a patch applied. Its read-only
     members and server statuses are not the client's and are left out. The caller converts `authInfo`, which a read
-    need not show, and names the members the request leaves `unchanged`."""
+    need not show, and names the members the request leaves `unchanged`. The members of the extensions of the preset are
+    restated (one omitted is removed), those of the others are kept as stored."""
     _reject_nameservers_with_records(domain)
     ns, dns_sec, records = _ns(domain_name, domain, profile)
     statuses = _client_statuses(domain)
     check_client_statuses(statuses, profile)
     registrant = (domain.get("registrant") or {}).get("id")
-    domain, requests = DOMAIN_MEMBERS.split(domain, "domainName.update", profile.extensions)
+    domain, held = DOMAIN_MEMBERS.split(domain, "domainName.update", profile.extensions,
+                                        stated=DOMAIN_MEMBERS.members("domainName.update", profile.extensions))
     contacts = [
         ContactReferenceNew(type=check_contact_label(contact["label"], profile), contact=ContactMinimal(id=contact["object"]["id"]))
         for contact in domain.get("contacts") or []
     ]
-    contacts += [ContactReferenceNew(type=role, contact=ContactMinimal(id=contact_id)) for role, contact_id in requests]
     check_registrants((registrant is not None) + sum(c.type == REGISTRANT for c in contacts), profile)
     return DomainReplacement(
         name=domain_name,
@@ -90,4 +91,5 @@ def rpp_to_model(
         status_reasons={label: reason for label, reason in statuses.items() if reason},
         authInfo=auth_info,
         unchanged=unchanged,
+        extensions=held,
     )

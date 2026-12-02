@@ -10,5 +10,5 @@ CREATE = "ext.release.releaseProcess.create"
 READ = "ext.release.releaseProcess.read"
 
 
-# A mapper's `to_model` gives `{extension id: typed value}`, which `rpp_to_release` puts in `Release.extensions` (the default merge).
+# What the mappers make of a request is the `ExtensionValues` that `rpp_to_release` puts in `Release.extensions`.
 RELEASE_PROCESS_MEMBERS = MemberMappers()

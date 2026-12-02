@@ -7,6 +7,7 @@ from rpp.dto.rpp_host import RPPHost
 from rpp.dto.rpp_patch_operation import RPPPatchOperation
 from rpp.dto.rpp_status import RPPStatus
 from rpp.mapping.host import host_dns
+from rpp.mapping.host.host_members import HOST_MEMBERS
 from rpp.mapping.host.hosts import add_rpp_status, has_own_ns, replacement_from_rpp
 from rpp.mapping.shared import json_patch, patch_statuses
 from rpp.mapping.shared.profile_removals import refuse_removals_by_profile
@@ -28,11 +29,18 @@ STATE_PATHS = ("/dns", "/dns/controls")
 
 READ_ONLY_MEMBER = "provMetadata"
 
+UPDATE = "host.update"
 
-def _check(operation: RPPPatchOperation):
+
+def _member_paths(extensions) -> tuple[str, ...]:
+    """The paths of the members the offered extensions add, which a patch sets or clears on the read host."""
+    return tuple(f"/{member}" for member in HOST_MEMBERS.members(UPDATE, extensions))
+
+
+def _check(operation: RPPPatchOperation, member_paths: tuple[str, ...] = ()):
     if operation.op not in ("add", "remove", "replace"):
         raise ValueError(f"Operation '{operation.op}' is not allowed")
-    if operation.path not in (HOST_NAME_PATH, *ARRAY_PATHS, *STATE_PATHS):
+    if operation.path not in (HOST_NAME_PATH, *ARRAY_PATHS, *STATE_PATHS, *member_paths):
         raise ValueError(f"Path '{operation.path}' cannot be changed")
     if operation.path == HOST_NAME_PATH and operation.op == "remove":
         reject_operation(operation)
@@ -41,15 +49,16 @@ def _check(operation: RPPPatchOperation):
 class _PatchedHostUpdate:
     """Collects the effect of the patch operations on a HostUpdate."""
 
-    def __init__(self, host_name: str):
+    def __init__(self, host_name: str, extensions=()):
         self.host_name = host_name
+        self.member_paths = _member_paths(extensions)
         self.new_name = None
         self.add = HostUpdateChanges()
         self.remove = HostUpdateChanges()
 
     def apply(self, operation: RPPPatchOperation):
-        _check(operation)
-        if operation.path in STATE_PATHS:
+        _check(operation, self.member_paths)
+        if operation.path in STATE_PATHS or operation.path in self.member_paths:
             raise NeedsCurrentState()
         if operation.path == HOST_NAME_PATH:
             self._apply_to_host_name(operation)
@@ -107,14 +116,14 @@ def _operations(rpp: list) -> list[RPPPatchOperation]:
     return [parse_rpp(RPPPatchOperation, operation) for operation in rpp]
 
 
-def rpp_to_model(host_name: str, rpp: list) -> HostUpdate | None:
+def rpp_to_model(host_name: str, rpp: list, extensions: tuple[str, ...] = ()) -> HostUpdate | None:
     """Converts a partial update (JSON Patch, json draft §5.2) to a HostUpdate.
 
     None when an operation needs the current host, then `rpp_to_model_with_current` converts it.
     Under a preset with applicable profiles it is None too, after the same conversion (so what that refuses is refused alike): the profiles are checked on the
     object the patch results in (core §Extensions and Profiles of a Request: every request), which needs the current one.
     """
-    update = _PatchedHostUpdate(host_name)
+    update = _PatchedHostUpdate(host_name, extensions)
     try:
         for operation in _operations(rpp):
             update.apply(operation)
@@ -125,24 +134,28 @@ def rpp_to_model(host_name: str, rpp: list) -> HostUpdate | None:
     return update.to_host_update()
 
 
-def rpp_to_model_with_current(host_name: str, rpp: list, current: dict) -> HostReplacement:
+def rpp_to_model_with_current(host_name: str, rpp: list, current: dict, extensions: tuple[str, ...] = ()) -> HostReplacement:
     """Applies the patch to the current host (its read representation) and returns the host it asks for.
 
-    The records of the host stay under the name it has now, also when the patch renames it.
+    The records of the host stay under the name it has now, also when the patch renames it. A member an offered extension adds is
+    set or cleared on the read host, as the whole member.
     """
     operations = _operations(rpp)
+    member_paths = _member_paths(extensions)
     for operation in operations:
-        _check(operation)
+        _check(operation, member_paths)
     patched = json_patch.apply(
         patch_statuses.without_server_statuses(current), operations, ARRAY_PATHS, absent_parents=DNS_PARENTS,
     )
     patched = patch_statuses.with_server_statuses(patched, current, "hostStatus")
-    validate_schema("host.read", patched)
-    refuse_removals_by_profile("host.update", operations)    # after step 1, before step 2
-    validate_request_schema("host.read", patched, patched=True)
+    validate_schema("host.read", patched, extensions)
+    HOST_MEMBERS.check(patched, extensions)    # before step 2: an extension's refusal is not a broken profile constraint
+    refuse_removals_by_profile(UPDATE, operations, extensions)    # after step 1, before step 2
+    validate_request_schema("host.read", patched, extensions, patched=True)
     requested = {member: value for member, value in patched.items() if member != READ_ONLY_MEMBER}
+    requested, held = HOST_MEMBERS.split(requested, UPDATE, extensions, stated=HOST_MEMBERS.members(UPDATE, extensions))
     host_rpp = parse_rpp(RPPHost, {**requested, "hostName": current["hostName"]})
-    wanted = replacement_from_rpp(host_name, host_rpp)
+    wanted = replacement_from_rpp(host_name, host_rpp, held)
     if not has_own_ns(host_rpp):
         raise NotSupportedByBackend("Removing the 'ns' record of the host")
     wanted.new_name = patched["hostName"]

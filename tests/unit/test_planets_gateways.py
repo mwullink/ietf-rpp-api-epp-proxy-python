@@ -212,30 +212,30 @@ def test_an_extension_adds_members_to_a_planet_end_to_end(backends):
     ok(planets.replace(PlanetReplacement(id="mars", type="rocky", extensions={DUMMY: Pressure(pressure=5)})))
     assert ok(planets.info("mars")).payload.extensions == {DUMMY: Pressure(pressure=5)}
 
-    ok(planets.replace(PlanetReplacement(id="mars", type="rocky")))  # a full update without the member removes it
+    ok(planets.replace(PlanetReplacement(id="mars", type="rocky", extensions={DUMMY: None})))  # a full update without the member removes it
     assert ok(planets.info("mars")).payload.extensions == {}
 
 
-def test_a_full_update_replaces_the_members_of_the_extensions_in_its_scope_only(backends):
+def test_a_full_update_replaces_the_members_of_the_extensions_it_has_an_entry_for_only(backends):
     planets = backends["a"].planets
     ok(planets.create(planet(extensions={DUMMY: Pressure(pressure=90)})))
 
-    ok(planets.replace(PlanetReplacement(id="mars", type="rocky", scope=frozenset())))  # the preset lacks the extension
+    ok(planets.replace(PlanetReplacement(id="mars", type="rocky")))  # the preset lacks the extension: no entry
     assert ok(planets.info("mars")).payload.extensions == {DUMMY: Pressure(pressure=90)}
 
-    ok(planets.replace(PlanetReplacement(id="mars", type="rocky", scope=frozenset({DUMMY}))))  # the preset has it
+    ok(planets.replace(PlanetReplacement(id="mars", type="rocky", extensions={DUMMY: None})))  # the preset has it, the request omits it
     assert ok(planets.info("mars")).payload.extensions == {}
 
 
-def test_a_full_update_of_a_satellite_replaces_the_members_of_the_extensions_in_its_scope_only(backends):
+def test_a_full_update_of_a_satellite_replaces_the_members_of_the_extensions_it_has_an_entry_for_only(backends):
     ok(backends["a"].planets.create(planet()))
     ok(backends["a"].satellites.create(Satellite(id="phobos", planet="mars", orbitalPeriod=0.3,
                                                  extensions={DUMMY: Pressure(pressure=3)})))
 
-    ok(backends["a"].satellites.replace(SatelliteReplacement(id="phobos", orbitalPeriod=0.3, scope=frozenset())))
+    ok(backends["a"].satellites.replace(SatelliteReplacement(id="phobos", orbitalPeriod=0.3)))
     assert ok(backends["a"].satellites.info("phobos")).payload.extensions == {DUMMY: Pressure(pressure=3)}
 
-    ok(backends["a"].satellites.replace(SatelliteReplacement(id="phobos", scope=frozenset({DUMMY}))))
+    ok(backends["a"].satellites.replace(SatelliteReplacement(id="phobos", extensions={DUMMY: None})))
     assert ok(backends["a"].satellites.info("phobos")).payload.extensions == {}
 
 

@@ -99,6 +99,6 @@ def model_to_rpp(organisation: Organisation, extensions: tuple[str, ...] = ()) -
         parent=RPPOrganisationReference(id=organisation.parent) if organisation.parent else None,
         contactInfo=_card(organisation),
     ).to_rpp()
-    rpp.update(ORGANISATION_MEMBERS.to_rpp(organisation, "organisation.read", extensions))
+    rpp.update(ORGANISATION_MEMBERS.to_rpp(organisation.extensions, "organisation.read", extensions))
     validate_schema("organisation.read", rpp, extensions=extensions)
     return rpp
