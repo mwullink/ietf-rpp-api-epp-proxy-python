@@ -99,3 +99,7 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
   failed (draft_discovery/test1 and preset_read/test1 list the extensions: fixed, delegation-check added); both rerun: 5 passed.
   The new group `delegation_check`: 4 passed on MTEST (test1 and test4 need a failed domain).
 - Epp-docker not run (smoke limited to rri-mtest; the change touches no EPP code).
+- Observed on MTEST (delegation_check/test1, 2026-12-02): a failed retry (UPDATE accepted with the warnings) DOES change the domain's
+  `changed` date (provMetadata.upDate 20:45:56 before, 20:46:03 after), and not the deletion deadline (20:45:56 + 1 day, read before and
+  after). test1 asserts the deadline is unchanged (capture), not upDate. testing.project.md corrected: the refusal 53300102912 holds for a
+  connected domain; a failed domain's UPDATE is accepted.

@@ -254,8 +254,8 @@ steps of a function one backend lacks, they are one case whose steps say where t
 
 Behaviour of MTEST the cases depend on: every reply carries info `13000000011`; a new domain is `pendingCreate`, or
 `failed` when its name servers do not pass the predelegation check (the create still succeeds, and the domain reads
-back `inactive` with a `due`); an update that keeps or adds such name servers is refused (`53300102912`), so a change
-of `ns` or `dnskey` records cannot succeed there and its cases expect the refusal; a DNSKEY must be a valid key, and a
+back `inactive` with a `due`); an update of a connected domain that keeps or adds such name servers is refused (`53300102912`), so a change
+of `ns` or `dnskey` records cannot succeed there and its cases expect the refusal, while the update of a `failed` domain is accepted (`success`, the warnings `33300102900` and `53300102912`) and the domain stays `failed` with its deadline (`delegation_check/test1`); a DNSKEY must be a valid key, and a
 domain takes at most 5; an MX exchange must resolve; an address needs a postcode (`env.contact.postcode.min_count`);
 CREATE-AUTHINFO1 without an expiry gives one two days ahead (#134); handles come back in upper case and IPv6
 addresses uncompressed; the IDN repertoire holds `ñ`, which the `de` table of the EPP test server does not

@@ -11,7 +11,7 @@
     "smoke"
   ],
   "test_id": "test1-read_and_retry_of_a_failed_domain",
-  "description": "A domain whose name servers fail the registry's check reads its delegation check at latest as failed with the deletion deadline. A retry with the same name servers fails the check again and is refused with 422 02306. The passing retry is unit-tested only: the case has no name server that serves the domain.",
+  "description": "A domain whose name servers fail the registry's check reads its delegation check at latest as failed with the deletion deadline. A retry with the same name servers fails the check again and is refused with 422 02306. The passing retry is unit-tested only: the case has no name server that serves the domain. The deletion deadline is the same after the failed retry.",
   "setup": [
     {
       "comment": "Creates contact DC1; expects 201 01000. The registrant of the domain below.",
@@ -109,6 +109,9 @@
             "type": "not_null"
           }
         }
+      },
+      "capture": {
+        "deadline": "deletionDeadline"
       }
     },
     {
@@ -135,6 +138,28 @@
         },
         "body": {
           "type": "urn:ietf:params:rpp:error"
+        }
+      }
+    },
+    {
+      "comment": "Reads delegationCheckProcess of domain dc1 at latest again; expects 200 with the deletion deadline of the first read. A failed check changes no deadline.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/dc1-{random_name}.{tld}/processes/delegationCheckProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "content_type": "application/rpp+json",
+        "body": {
+          "@type": "delegationCheckProcess",
+          "result": "failed",
+          "deletionDeadline": "{capture:deadline}"
         }
       }
     }
