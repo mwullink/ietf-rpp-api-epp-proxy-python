@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/sidn-epp-extension.schema.json",
+  "title": "RPP SIDN EPP extension",
+  "description": "Adds the properties of the CIRA Fury-2.1 EPP extension (urn:ietf:params:xml:ns:fury-2.1) to a domain name, a contact and a host.",
+  "rpp:extension": {
+    "name": "RPP SIDN EPP",
+    "id": "nl.sidn.rpp.epp",
+    "version": "0.1.0",
+    "objects": []
+  },
+  "rpp:extends": {
+    "#/$defs/domainName.create": "#/$defs/ext.sidn-epp.object.create",
+    "#/$defs/domainName.read": "#/$defs/ext.sidn-epp.object.read",
+    "#/$defs/domainName.update": "#/$defs/ext.sidn-epp.object.update",
+    "#/$defs/contact.create": "#/$defs/ext.sidn-epp.object.create",
+    "#/$defs/contact.read": "#/$defs/ext.sidn-epp.object.read",
+    "#/$defs/contact.update": "#/$defs/ext.sidn-epp.object.update",
+    "#/$defs/host.create": "#/$defs/ext.sidn-epp.object.create",
+    "#/$defs/host.read": "#/$defs/ext.sidn-epp.object.read",
+    "#/$defs/host.update": "#/$defs/ext.sidn-epp.object.update"
+  },
+  "$defs": {
+    "properties": {
+      "type": "object",
+      "title": "Properties",
+      "description": "The properties the registry defines for the object. The name is the property key, the value is the one string the property has.",
+      "additionalProperties": { "type": "string" }
+    },
+    "ext.sidn-epp.object.create": {
+      "type": "object",
+      "properties": { "properties": { "$ref": "#/$defs/properties" } }
+    },
+    "ext.sidn-epp.object.read": {
+      "type": "object",
+      "properties": { "properties": { "$ref": "#/$defs/properties" } }
+    },
+    "ext.sidn-epp.object.update": {
+      "type": "object",
+      "properties": { "properties": { "$ref": "#/$defs/properties" } }
+    }
+  }
+}
