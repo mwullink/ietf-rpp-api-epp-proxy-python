@@ -84,8 +84,8 @@ def test_a_part_without_gateways_of_an_extension_that_needs_them_stops_the_app()
         load_extension_parts({EXTENSION_ID: "tests.helper.epp_part_without_gateways"}, needing_gateways={EXTENSION_ID})
 
 
-def test_the_epp_backend_holds_no_extension_yet():
-    assert held_parts("epp") == {}
+def test_the_epp_backend_holds_the_sidn_extension_only():
+    assert set(held_parts("epp")) == {"nl.sidn.rpp.epp"}
 
 
 def test_the_login_names_the_built_in_extensions_and_those_of_the_parts_once():

@@ -1,0 +1,12 @@
+# The preset of the SIDN EPP server: the EPP compatible preset with the extension nl.sidn.rpp.epp (the CIRA Fury-2.1 properties).
+id: nl.sidn.rpp.preset.sidn-epp-compatible
+name: SIDN EPP compatible preset
+description: The EPP compatible preset with the properties of the CIRA Fury-2.1 EPP extension.
+version: "1.0"
+rppVersion: "1.0"
+url: https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/sidn-epp-extension.md
+basePresets:
+  - {id: "urn:ietf:params:rpp:preset:epp-compatible", version: "1.0"}
+extensions:
+  - {id: "nl.sidn.rpp.epp", version: "0.1.0"}
+profiles: []

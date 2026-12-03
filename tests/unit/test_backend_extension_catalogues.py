@@ -62,8 +62,8 @@ def test_an_extension_the_rri_backend_does_not_list_stops_the_app():
         load_registry(dataclasses.replace(settings, extensions=("extensions.planets",)))
 
 
-def test_a_backend_without_an_extensions_package_holds_none():
-    assert held_parts("epp") == {}
+def test_the_epp_backend_holds_the_sidn_extension():
+    assert held_parts("epp") == {"nl.sidn.rpp.epp": "registry_adapter.epp.extensions.sidn_epp"}
 
 
 def test_importing_a_catalogue_imports_no_extension():

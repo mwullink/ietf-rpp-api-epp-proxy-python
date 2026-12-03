@@ -3,6 +3,6 @@ extension). Plain strings, so that importing this imports no extension, and a de
 extensions it configures. An extension of `rpp_extensions` that is not here stops the app at start.
 
 A part (`registry_adapter.epp.extensions.<name>`) maps its RPP extension onto EPP extensions (RFC 5730 §2.7), see
-`registry_adapter.epp.extension_part`. None is held yet."""
+`registry_adapter.epp.extension_part`. `sidn_epp` is held."""
 
-PARTS = {}
+PARTS = {"nl.sidn.rpp.epp": "registry_adapter.epp.extensions.sidn_epp"}
