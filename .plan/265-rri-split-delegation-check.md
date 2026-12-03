@@ -109,3 +109,7 @@ Also: `copy_models.sh`, `config/backends/rri.yaml`, `deploy/ansible/configs/rri-
 Done: sponsor_id explicit (None when the INFO has no regAcc; None + not failed answered by the state, None + failed 403), architecture
 note on the success-with-warnings detection, predelegation code preferred in the problem, glue/DNSKEY round trip asserted with written-out
 values, unrelated warning is a pass, `no_dns_data` shared in `rri/commands/domain/common.py`, unused test helper removed, PR body updated.
+
+## Final checks on cf8fac5 (2026-12-03, no edits during the run)
+MTEST reachable. `lint-imports`: 48 kept, 0 broken. Unit: 3670 passed. Smoke over every environment in .env (MTEST included):
+255 passed, 609 skipped, 0 failed.
