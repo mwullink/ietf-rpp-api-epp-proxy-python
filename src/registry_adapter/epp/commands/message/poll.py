@@ -21,7 +21,7 @@ from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated import contact_1_0, domain_1_0, host_1_0
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, PollOpType, PollType
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 
 def poll_request(rpp_cl_trid: str) -> Epp:

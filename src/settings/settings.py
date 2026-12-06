@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from settings.discovery_settings import DiscoverySettings
 from settings.epp_settings import EppSettings
+from settings.logging_settings import LoggingSettings
 from settings.openapi_settings import OpenApiSettings
 from settings.rri_settings import RriSettings
 from settings.sqlite_settings import SqliteSettings
@@ -20,7 +21,8 @@ class Settings:
     are the layers of its `BackendProfile`, the generic one of the protocol first, then the server's own
     (`rpp_backend_profile`); main merges them with `lgrs`. `preset_signalling` is how a client names the preset of a
     request (`rpp_preset_signalling`, core §Preset Signalling): `header` (the default), or `media-type`. `openapi` is what the
-    OpenAPI document served leaves out (`rpp_openapi_omit_*`), nothing by default.
+    OpenAPI document served leaves out (`rpp_openapi_omit_*`), nothing by default. `logging` is what the proxy logs
+    and the debug log a request can ask for (`rpp_log_level`, `rpp_debug_log_*`).
     """
     epp: EppSettings
     discovery: DiscoverySettings
@@ -31,6 +33,7 @@ class Settings:
     profile_layers: tuple[dict, ...] = ()
     preset_signalling: str = "header"
     openapi: OpenApiSettings = field(default_factory=OpenApiSettings)
+    logging: LoggingSettings = field(default_factory=LoggingSettings)
     # What the registry does where its protocol leaves the choice to the server (`rpp_protocol_config`): authInfo
     # rules, contact limits, transition periods. The proxy does not use it; the integration suite selects its cases
     # and times its waits by it (docs/agents/testing.project.md#selectors).

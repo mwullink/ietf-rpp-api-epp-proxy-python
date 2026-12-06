@@ -52,7 +52,6 @@ def test_the_read_shows_the_records_of_the_contact_in_utc_with_claims_in_lower_c
 
     assert response.status_code == 200, response.text
     assert response.json()["verifications"] == [READ_BLOCK]
-    assert clients[0].loggable == [False]       # the reply holds verification data
 
 
 def test_the_base_preset_has_no_verifications_in_the_read():
@@ -69,7 +68,7 @@ def test_a_contact_without_records_has_no_member():
     assert "verifications" not in client.get(URL, headers=HEADERS).json()
 
 
-def test_create_sends_the_records_as_a_request_block_and_does_not_print_the_command():
+def test_create_sends_the_records_as_a_request_block():
     client, clients = setup(reply(), CONTACT_INFO)
 
     response = client.post("/contacts", json={**CONTACT, "id": HANDLE, "verifications": [BLOCK]}, headers=BODY_HEADERS)
@@ -80,16 +79,15 @@ def test_create_sends_the_records_as_a_request_block_and_does_not_print_the_comm
     assert 'xsi:type="verification:verificationInformationType"' in sent
     assert "<verification:claim>name</verification:claim>" in sent and "ABC123" in sent
     assert "<verification:verificationTimestamp>2023-11-11T14:36:21+01:00<" in sent
-    assert clients[0].loggable[0] is False
 
 
-def test_create_without_records_sends_none_and_is_printed():
+def test_create_without_records_sends_none():
     client, clients = setup(reply(), NO_BLOCKS)
 
     response = client.post("/contacts", json={**CONTACT, "id": HANDLE}, headers=BODY_HEADERS)
 
     assert response.status_code == 201, response.text
-    assert "verificationInformation" not in clients[0].sent[0] and clients[0].loggable[0] is True
+    assert "verificationInformation" not in clients[0].sent[0] 
 
 
 def broken(change):
@@ -132,7 +130,7 @@ def test_values_and_a_number_beyond_the_lists_of_denic_reach_the_registry_which_
     response = client.post("/contacts", json={**CONTACT, "id": HANDLE, "verifications": blocks}, headers=BODY_HEADERS)
 
     assert response.status_code == 400 and response.headers["RPP-Code"] == "02005", response.text
-    assert len(clients[0].sent) == 1 and clients[0].loggable[0] is False
+    assert len(clients[0].sent) == 1
     assert "retina_scan" not in response.text.replace('"retina_scan"', "")
     assert sent_blocks(clients[0].sent[0]) == len(blocks)
 
@@ -191,7 +189,6 @@ def test_a_full_update_without_verifications_keeps_them_under_the_base_preset():
 
     assert response.status_code == 200, response.text
     assert "new@example.com" in clients[0].sent[1] and "ABC123" in clients[0].sent[1]
-    assert clients[0].loggable[1] is False      # the blocks it carries over are not printed
 
 
 def test_a_full_update_that_repeats_the_read_changes_nothing_and_sends_no_update():
@@ -210,7 +207,6 @@ def test_a_full_update_that_changes_only_the_records_is_sent():
 
     assert response.status_code == 200, response.text
     assert "NEW1" in clients[0].sent[1] and "ABC123" not in clients[0].sent[1]
-    assert clients[0].loggable[1] is False
 
 
 def test_a_full_update_with_an_empty_list_removes_the_records():
@@ -228,7 +224,6 @@ def test_a_partial_update_of_another_member_leaves_a_record_the_definition_does_
 
     assert response.status_code == 200, response.text
     assert "new@example.com" in clients[0].sent[1] and "retina_scan" in clients[0].sent[1]
-    assert clients[0].loggable[1] is False
 
 
 def test_a_partial_update_adds_a_record():

@@ -27,6 +27,7 @@ from extensions.rri.core.ports.rri_gateways import EXTENSION_ID as RRI_ID
 from registry_adapter.rri.commands.shared.rri_command import ctid
 from registry_adapter.rri.gateways.rri_backend import RriBackend
 from registry_adapter.rri.result_codes import result_code
+from tests.helper.logged import logged
 from tests.helper.fake_rri_client import FakeRriClient, error, reply
 from tests.helper.profiles import RRI_PARTS, RRI_PROFILE
 
@@ -487,13 +488,13 @@ def test_a_transfer_is_chprov_with_the_gainers_data_and_the_auth_info():
     assert resp.code == ResultCode.COMMAND_COMPLETED_SUCCESSFULLY
 
 
-def test_a_transfer_is_not_printed_as_it_holds_the_auth_info_in_plaintext():
+def test_the_auth_info_of_a_transfer_is_redacted_in_the_log():
     gateway, client = backend(DOMAIN_INFO, reply())
 
     gateway.domains.info(NAME)
     gateway.domains.transfer(_transfer())
 
-    assert client.loggable == [True, False]
+    assert "Abc2345678" in client.sent[1] and "Abc2345678" not in logged(client.sent[1])
 
 
 def test_a_transfer_answers_a_process_completed_by_the_server():

@@ -41,3 +41,7 @@ rpp_base_url: {{ instance.base_url }}
 rpp_tlds: {{ instance.tlds | default(['de']) | to_json }}
 rpp_environment_name: {{ instance.environment_name | default(instance.base_url | urlsplit('hostname')) }}
 rpp_environment_status: {{ instance.environment_status | default('test') }}
+
+# What the proxy logs, and whether a client gets the debug log of its request (RPP-Debug, #294): config/common.yaml
+rpp_log_level: {{ instance.log_level | default('INFO') }}
+rpp_debug_log_enabled: {{ instance.debug_log_enabled | default(false) | to_json }}

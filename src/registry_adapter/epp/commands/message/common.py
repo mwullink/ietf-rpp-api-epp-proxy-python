@@ -7,7 +7,7 @@ from core.result.unknown_result_code import UnknownResultCode
 from registry_adapter.common.xmlsafe.xml_helper import decode_xml
 from registry_adapter.epp.commands.shared.epp_core import get_epp_error_response, map_epp_code
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 EPP_NS = {"epp": "urn:ietf:params:xml:ns:epp-1.0"}
 

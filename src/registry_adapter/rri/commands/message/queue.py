@@ -13,7 +13,7 @@ from registry_adapter.rri.commands.shared.rri_time import utc_time
 from registry_adapter.rri.message_type import RriMessageType
 from registry_adapter.rri.xml.generated.message_5_0 import Delete, EmptyType, Message, MsgTypeType, QueueRead
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 HEADER = ("msgid", "msgcnt", "msgtime")
 

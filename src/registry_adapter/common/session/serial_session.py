@@ -1,6 +1,9 @@
+import logging
 import threading
 
 from registry_adapter.common.transport.tcp_client import ConnectionException
+
+logger = logging.getLogger(__name__)
 
 
 class SerialSession:
@@ -39,7 +42,7 @@ class SerialSession:
                 self._log_in()
                 self._connected = True
             except Exception as e:
-                print(f"Error connecting to the {self.name} server: {e}")
+                logger.warning("Error connecting to the %s server: %s", self.name, e)
                 self._connected = False
 
     def disconnect(self, send_logout=True):
@@ -52,7 +55,7 @@ class SerialSession:
                     self.client.disconnect()
                     self._connected = False
             except Exception as e:
-                print(f"Error disconnecting from the {self.name} server: {e}")
+                logger.warning("Error disconnecting from the %s server: %s", self.name, e)
 
     def _open_session(self):
         """Logs in unless there is a session. Callers must hold self._lock."""
@@ -61,46 +64,41 @@ class SerialSession:
         if not self._connected:
             raise ConnectionException(f"{self.name} server is not reachable")
 
-    def _round_trip(self, message: str, loggable=True) -> str:
-        """Sends a command on the session, opened or re-opened as needed, and answers the raw reply. `loggable` is
-        False for a command that holds a secret, which is then not printed."""
+    def _round_trip(self, message: str) -> str:
+        """Sends a command on the session, opened or re-opened as needed, and answers the raw reply."""
         with self._lock:
             if self._connected and self.client.closed_by_peer():
-                print(f"{self.name} session closed by the server, logging in again")
+                logger.info("%s session closed by the server, logging in again", self.name)
                 self.disconnect(send_logout=False)
             self._open_session()
             try:
-                self._write(message, loggable)
+                self._write(message)
             except Exception:
                 # A failed send leaves no complete command on the server, so sending it again on a new session
                 # cannot run it twice.
                 self._open_session()
-                self._write(message, loggable)
-            return self._read(loggable)
+                self._write(message)
+            return self._read()
 
-    def _exchange(self, message: str, loggable=True) -> str:
+    def _exchange(self, message: str) -> str:
         """One exchange on the open socket, for the login and logout. Callers must hold self._lock."""
-        self._write(message, loggable)
-        return self._read(loggable)
+        self._write(message)
+        return self._read()
 
-    def _write(self, message: str, loggable=True):
+    def _write(self, message: str):
         """Sends, and closes the session if that fails. Callers must hold self._lock."""
         try:
-            if loggable:
-                self.client.send(message)
-            else:
-                self.client.send(message, loggable=False)
+            self.client.send(message)
         except Exception as e:
-            print(f"Error sending to the {self.name} server: {e}")
+            logger.warning("Error sending to the %s server: %s", self.name, e)
             self.disconnect(send_logout=False)
             raise
 
-    def _read(self, loggable=True) -> str:
-        """Receives, and closes the session if that fails. The reply of a command that was not loggable is not printed
-        either: it can hold what the command asked for. Callers must hold self._lock."""
+    def _read(self) -> str:
+        """Receives, and closes the session if that fails. Callers must hold self._lock."""
         try:
-            return self.client.receive() if loggable else self.client.receive(loggable=False)
+            return self.client.receive()
         except Exception as e:
-            print(f"Error receiving from the {self.name} server: {e}")
+            logger.warning("Error receiving from the %s server: %s", self.name, e)
             self.disconnect(send_logout=False)
             raise
