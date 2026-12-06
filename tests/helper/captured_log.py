@@ -18,7 +18,8 @@ class CapturedLog(logging.Handler):
 
 
 @contextmanager
-def capture_log(name="uvicorn.error"):
+def capture_log(name=""):
+    """What the loggers under `name` log at WARNING and above, the root logger (every logger) by default."""
     logger = logging.getLogger(name)
     handler = CapturedLog()
     saved = (logger.level, logger.disabled)

@@ -6,9 +6,8 @@ from registry_adapter.rri.xml.generated.contact_5_0 import Info, InfoData
 
 
 def rri_info(client, handle: str, client_transaction_id=None):
-    """Contact INFO, of the RegAcc's own handles only, with the `InfoData` as its payload: a contact of any type. Its reply
-    can hold verification information, so it is not printed."""
-    return run(client, client_transaction_id, codes=CONTACT_CODES, write=False, loggable=False,
+    """Contact INFO, of the RegAcc's own handles only, with the `InfoData` as its payload: a contact of any type."""
+    return run(client, client_transaction_id, codes=CONTACT_CODES, write=False,
                payload_of=lambda t: data_of(t, InfoData), info=Info(handle=handle))
 
 

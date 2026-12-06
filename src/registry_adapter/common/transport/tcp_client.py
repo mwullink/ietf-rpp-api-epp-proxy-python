@@ -1,7 +1,11 @@
+import logging
 import select
 import socket
 import ssl
 import struct
+
+logger = logging.getLogger(__name__)
+
 
 class ConnectionException(Exception):
     pass
@@ -48,27 +52,26 @@ class TCPClient:
             if self.tls_context:
                 self.socket = self.tls_context.wrap_socket(
                     self.socket, server_hostname=self.server_address)
-            print(f"TCPClient: Connected to {self.server_address}:{self.server_port}")
+            logger.info("Connected to %s:%s", self.server_address, self.server_port)
         except Exception as e:
-            print(f"Error connecting to server: {e}")
+            logger.warning("Error connecting to %s:%s: %s", self.server_address, self.server_port, e)
             if self.socket:
                 self.socket.close()
             self.socket = None
             raise
 
-    def send(self, message, loggable=True):
+    def send(self, message):
         """
-        Sends a message to the server.
+        Sends a message to the server, logged at DEBUG (a log handler redacts the secrets it holds, #294).
 
         Args:
             message (str): The message to send.
-            loggable (bool): False for a message that holds a credential, which is then not printed.
         """
         if self.socket is None:
             self.connect()
 
         if self.socket is None:
-            print("TCPClient: Connection failed. Cannot send message.")
+            logger.warning("Connection failed. Cannot send message.")
             return
 
         try:
@@ -79,10 +82,10 @@ class TCPClient:
             self.socket.sendall(length_bytes)
             self.socket.sendall(payload)
 
-            print(f"TCPClient: Sent message: {message if loggable else '(not logged: it holds a credential)'}")
+            logger.debug("Sent message: %s", message)
 
         except Exception as e:
-            print(f"TCPClient: Error sending message: {e}")
+            logger.warning("Error sending message: %s", e)
             self.disconnect()
             raise
 
@@ -99,18 +102,15 @@ class TCPClient:
         readable, _, _ = select.select([self.socket], [], [], 0)
         return bool(readable)
 
-    def receive(self, loggable=True):
+    def receive(self):
         """
-        Receives a message from the server.
-
-        Args:
-            loggable (bool): False for the reply to a command that was not loggable, which is then not printed.
+        Receives a message from the server, logged at DEBUG.
         """
         if self.socket is None:
             self.connect()
 
         if self.socket is None:
-            print("TCPClient: Connection failed. Cannot receive message.")
+            logger.warning("Connection failed. Cannot receive message.")
             raise ConnectionException("TCPClient: Connection failed. Cannot receive message.")
 
         try:
@@ -122,11 +122,11 @@ class TCPClient:
             payload = self._recv_exact(payload_length - self._length_offset)
             message = payload.decode('utf-8')
 
-            print(f"TCPClient: Received message: {message if loggable else '(not logged: the command was not loggable)'}")
+            logger.debug("Received message: %s", message)
             return message
 
         except Exception as e:
-            print(f"TCPClient: Error receiving message: {e}")
+            logger.warning("Error receiving message: %s", e)
             self.disconnect()
             raise ConnectionException(f"TCPClient: Error receiving message: {e}")
 
@@ -152,7 +152,7 @@ class TCPClient:
         if self.socket:
             try:
                 self.socket.close()
-                print("TCPClient: Disconnected from server.")
+                logger.info("Disconnected from %s:%s", self.server_address, self.server_port)
             except Exception as e:
                 raise ConnectionException(f"TCPClient: error disconnecting {e}")
             finally:

@@ -1,3 +1,4 @@
+import logging
 import re
 import socket
 import struct
@@ -9,6 +10,8 @@ from lxml import etree
 from registry_adapter.common.session.serial_session import SerialSession
 from registry_adapter.common.xmlsafe.xml_helper import decode_xml
 from registry_adapter.epp.epp_extensions.built_in import BUILT_IN
+
+logger = logging.getLogger(__name__)
 
 EPP_NAMESPACE = {'epp': 'urn:ietf:params:xml:ns:epp-1.0'}
 
@@ -43,7 +46,6 @@ class EPPClient(SerialSession):
     def _log_in(self):
         """Reads the greeting and logs in."""
         hello = self.client.receive()
-        print("Hello from the server", hello)
         self._server_extensions = self._parse_greeting(hello)
         self._send_login(self.username, self.password)
 
@@ -73,13 +75,12 @@ class EPPClient(SerialSession):
     def _parsed(self, response: str) -> tuple[bool, str, str]:
         """The result of a response, which closes the session if it cannot be read. Callers must hold self._lock."""
         try:
-            print(f"Received response: {response}")
             success, code, msg = self._parse_epp_response(response)
             if not success:
-                print(f"EPP Command failed: {code} - {msg}")
+                logger.info("EPP command failed: %s - %s", code, msg)
             return success, code, response
         except Exception as e:
-            print(f"Error receiving response: {e}")
+            logger.warning("Error reading the EPP response: %s", e)
             self.disconnect(send_logout=False)
             raise
 

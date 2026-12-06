@@ -8,14 +8,17 @@ from dataclasses import dataclass
 from core.capabilities.backend_profile import BackendProfile
 from core.session.session_pool import SessionPool
 from api_docs.docs_app import DocsApp
+from registry_adapter.common.redaction.redacting_filter import RedactingFilter
 from registry_adapter.common.transport.tcp_client import LENGTH_OF_PAYLOAD, TCPClient
 from registry_adapter.common.transport.tls import new_tls_context
 from registry_adapter.epp.extension_part import load_extension_parts as load_epp_parts, login_extensions
 from registry_adapter.epp.gateways.epp_backend import EppBackend
 from registry_adapter.epp.idn_tables import IdnTables
+from registry_adapter.epp.log_redaction import EPP_SECRETS
 from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.rri.extension_part import load_extension_parts as load_rri_parts
 from registry_adapter.rri.gateways.rri_backend import RriBackend
+from registry_adapter.rri.log_redaction import RRI_SECRETS
 from registry_adapter.rri.session.rri_client import RriClient
 from registry_adapter.sqlite.client_directory import ClientDirectory
 from registry_adapter.sqlite.extension_part import load_extension_parts
@@ -25,11 +28,47 @@ from registry_adapter.sqlite.sqlite_database import SqliteDatabase
 from registration import ExtensionRegistry
 from registry_setup import backend_parts, backend_profile, load_registry
 from rpp.http.app import create_app
+from rpp.http.debug_log.request_log_handler import RequestLogHandler
 from rpp.http.rpp_app import RppApp
 from settings.load_settings import load_settings
+from settings.logging_settings import LoggingSettings
 from settings.settings import Settings
 
 logger = logging.getLogger(__name__)
+
+# The secrets no log shows, of every protocol: the redaction is on the output, whatever logged them (#294).
+SECRETS = (*EPP_SECRETS, *RRI_SECRETS)
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+# The names of the handlers configure_logging puts on the root logger, which it replaces when it runs again.
+CONSOLE_HANDLER = "rpp-console"
+REQUEST_LOG_HANDLER = "rpp-request-log"
+
+
+def configure_logging(logging_settings: LoggingSettings):
+    """The logging of the proxy (#294): the console shows what is logged at `rpp_log_level` and above, and with the debug
+    log switched on a request gets what the loggers of the categories it names log, at DEBUG too, so those loggers log at
+    DEBUG. Both handlers redact the secrets of `SECRETS`. A second call (an app composed again) replaces the handlers."""
+    root = logging.getLogger()
+    for handler in [handler for handler in root.handlers if handler.get_name() in (CONSOLE_HANDLER, REQUEST_LOG_HANDLER)]:
+        root.removeHandler(handler)
+    redaction = RedactingFilter(SECRETS)
+    console = logging.StreamHandler()
+    console.set_name(CONSOLE_HANDLER)
+    console.setLevel(logging_settings.level)
+    console.setFormatter(logging.Formatter(LOG_FORMAT))
+    console.addFilter(redaction)
+    root.addHandler(console)
+    root.setLevel(logging_settings.level)
+    if not logging_settings.rpp_debug_log_enabled:
+        return
+    request_log = RequestLogHandler()
+    request_log.set_name(REQUEST_LOG_HANDLER)
+    request_log.setFormatter(logging.Formatter(LOG_FORMAT))
+    request_log.addFilter(redaction)
+    root.addHandler(request_log)
+    for loggers in logging_settings.rpp_debug_log_categories.values():
+        for name in loggers:
+            logging.getLogger(name).setLevel(logging.DEBUG)
 
 
 def tls_context_from_config(epp_settings):
@@ -65,6 +104,7 @@ class Composition:
 
 def compose(settings: Settings) -> Composition:
     """Builds the app for the backend `settings` names (`rpp_backend`)."""
+    configure_logging(settings.logging)
     tls_context = tls_context_from_config(settings.epp)
     idn_tables = IdnTables(settings.epp.rpp_idn_lgr_tables)
     # The generic profile of the protocol, the server's own over it, and the LGRs of the config.
@@ -115,7 +155,8 @@ def compose(settings: Settings) -> Composition:
     new_backend = backends[settings.backend]()
     sessions = SessionPool(new_backend)
     rpp_app = create_app(sessions, profile, discovery_settings=settings.discovery,
-                         signalling=settings.preset_signalling, registry=registry, openapi_settings=settings.openapi)
+                         signalling=settings.preset_signalling, registry=registry, openapi_settings=settings.openapi,
+                         debug_log_settings=settings.logging)
     return Composition(settings=settings, profile=profile, tls_context=tls_context, idn_tables=idn_tables,
                        new_epp_client=new_epp_client, new_backend=new_backend, sessions=sessions,
                        app=DocsApp(rpp_app, rpp_app.openapi_documents()), rpp_app=rpp_app, registry=registry)

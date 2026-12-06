@@ -32,7 +32,7 @@ class RriClient(SerialSession):
 
     def _log_in(self):
         login = RegistryRequest(login=LoginType(user=self.username, password=self.password))
-        reply = str_to_rri(self._exchange(rri_to_str(login), loggable=False))
+        reply = str_to_rri(self._exchange(rri_to_str(login)))
         if reply.transaction.result != ResultType.SUCCESS:
             codes = ", ".join(str(m.code) for m in reply.transaction.message)
             raise RriLoginError(f"RRI login refused: {codes}")
@@ -41,7 +41,6 @@ class RriClient(SerialSession):
         if self._connected:
             self._exchange(rri_to_str(RegistryRequest(logout=LogoutType.VALUE)))
 
-    def send(self, request: RegistryRequest, loggable=True) -> RegistryResponse:
-        """Sends one request on the session and answers its parsed reply. `loggable` is False for a request that holds
-        a secret (a CHPROV holds the AuthInfo in plaintext), which is then not printed."""
-        return str_to_rri(self._round_trip(rri_to_str(request), loggable))
+    def send(self, request: RegistryRequest) -> RegistryResponse:
+        """Sends one request on the session and answers its parsed reply."""
+        return str_to_rri(self._round_trip(rri_to_str(request)))

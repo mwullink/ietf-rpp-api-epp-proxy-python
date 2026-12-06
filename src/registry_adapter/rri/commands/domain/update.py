@@ -16,7 +16,7 @@ def rri_domain_chholder(client, name: str, state: DomainState, client_transactio
 
 
 def rri_domain_chprov(client, name: str, state: DomainState, auth_info: str, client_transaction_id=None):
-    """CHPROV: the full state with the gainer's contacts, and the AuthInfo1 or AuthInfo2 in plaintext, so it is not
-    printed. It moves the domain to the requester at once."""
-    return run(client, client_transaction_id, write=True, loggable=False,
+    """CHPROV: the full state with the gainer's contacts, and the AuthInfo1 or AuthInfo2 in plaintext, which the log
+    redacts (#294). It moves the domain to the requester at once."""
+    return run(client, client_transaction_id, write=True,
                chprov=Chprov(**domain_names(name), **state.fields(name), auth_info=auth_info))

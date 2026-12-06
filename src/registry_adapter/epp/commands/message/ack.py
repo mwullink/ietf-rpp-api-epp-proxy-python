@@ -12,7 +12,7 @@ from registry_adapter.epp.session.epp_client import EPPClient
 from registry_adapter.epp.xml.codec import epp_to_str, str_to_epp
 from registry_adapter.epp.xml.generated.epp_1_0 import CommandType, Epp, PollOpType, PollType
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 
 def poll_ack(message_id: str, rpp_cl_trid: str) -> Epp:

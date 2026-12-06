@@ -315,7 +315,7 @@ The deadlines and the blocks of the holders are the read-only Process Object `ve
 `recursive="true"`, with `domain:authInfo` from `RPP-Authorization`. The sponsor sees it in full, another client with `RPP-Authorization` without the holders' handles and with claims and result only, one
 without it is refused (403 `02201`), and a domain without a deadline has none (404 `02303`). MTEST sets the deadline asynchronously: a domain of a holder whose pre-verification failed is `pendingCreate`
 and, within seconds, `serverHold` with `verificationDeadlineBeforeDeletion` (checked 2026-11-28; a hold deadline is not set for a domain that is on hold already). The commands that carry or return
-verification data (contact CREATE/UPDATE with blocks, contact INFO, the recursive INFO) are not printed, nor their replies (`loggable=False`).
+verification data (contact CREATE/UPDATE with blocks, contact INFO, the recursive INFO) are logged as other commands, at DEBUG, with their secrets redacted (#294).
 
 A registrar that uses RPP alone, without the `verification` extension, cannot pre-verify holders, and a domain would then go to `serverHold` and be
 deleted after 90 days. The stored verification blocks are kept across updates (§4.1) whatever the preset.

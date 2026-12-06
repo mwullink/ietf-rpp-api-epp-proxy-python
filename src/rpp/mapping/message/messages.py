@@ -17,7 +17,7 @@ from rpp.mapping.domain import domain_transfer_process
 from rpp.mapping.message.message_mappers import MESSAGE_MAPPERS
 from rpp.schema.validator import validate_schema
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 QUEUED = "queued"  # core §16.10.1: in the EPP Compatibility Profile the messages remain queued
 

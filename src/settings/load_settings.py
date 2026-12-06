@@ -8,6 +8,7 @@ import yaml
 from settings.discovery_settings import DiscoverySettings
 from settings.epp_settings import EppSettings
 from settings.layered_yaml import load_layered
+from settings.logging_settings import LoggingSettings
 from settings.openapi_settings import OpenApiSettings
 from settings.rri_settings import RriSettings
 from settings.sqlite_settings import SqliteSettings
@@ -20,7 +21,7 @@ PROFILES = Path(__file__).resolve().parent / "profiles"
 # The configuration without RPP_CONFIG_FILE: the EPP test server of the repository's config/ tree. In the development
 # image src/ is /app, so this is /config/environments/epp-docker.yaml there.
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config" / "environments" / "epp-docker.yaml"
-SECTIONS = (EppSettings, DiscoverySettings, RriSettings, SqliteSettings, OpenApiSettings)
+SECTIONS = (EppSettings, DiscoverySettings, RriSettings, SqliteSettings, OpenApiSettings, LoggingSettings)
 # The keys load_settings reads besides the fields of the sections.
 TOP_LEVEL_KEYS = ("rpp_backend", "rpp_backend_profile", "rpp_extensions", "rpp_preset_signalling", "rpp_protocol_config")
 KNOWN_KEYS = frozenset(TOP_LEVEL_KEYS) | {f.name for section in SECTIONS for f in fields(section)}
@@ -66,7 +67,7 @@ def load_settings(config_path: str | None = None) -> Settings:
     return Settings(
         epp=_section(EppSettings, data), discovery=_section(DiscoverySettings, data), rri=_section(RriSettings, data),
         sqlite=_section(SqliteSettings, data), extensions=_extensions(data), backend=backend, profile_layers=_profile_layers(data, backend) if backend in BACKENDS else (),
-        preset_signalling=data.get("rpp_preset_signalling", "header"), openapi=_section(OpenApiSettings, data),
+        preset_signalling=data.get("rpp_preset_signalling", "header"), openapi=_section(OpenApiSettings, data), logging=_section(LoggingSettings, data),
         protocol_config=_protocol_config(data),
     )
 

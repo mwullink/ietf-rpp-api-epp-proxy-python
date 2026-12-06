@@ -11,6 +11,7 @@ from extensions.authinfo.core.extension_id import EXTENSION_ID
 from extensions.rri.core.ports.rri_gateways import EXTENSION_ID as RRI_ID
 from registry_adapter.rri.result_codes import result_code
 from rpp.http.extension_paths import plural, process_owners, process_segment
+from tests.helper.logged import logged
 from tests.helper.fake_rri_client import error, reply
 from tests.unit.test_rri_adapter import DOMAIN_INFO, NAME, _domain, backend
 from tests.unit.test_rri_auth_info_process_wire import WITHOUT
@@ -63,21 +64,21 @@ def test_info_of_a_domain_without_authinfo1_has_no_date():
     assert rri.extension(EXTENSION_ID).auth_info_processes.info(NAME).payload.expiry_date is None
 
 
-def test_create_sends_no_expire_without_a_date_and_is_not_printed():
+def test_create_sends_no_expire_without_a_date_and_its_hash_is_redacted_in_the_log():
     rri, client = backend(reply())
 
     rri.extension(EXTENSION_ID).auth_info_processes.create(AuthInfoSetting(name=NAME, password="Abc23456"))
 
-    assert "expire=" not in client.sent[0] and client.loggable == [False]
+    assert "expire=" not in client.sent[0] and 'hash="***"' in logged(client.sent[0])
 
 
-def test_the_hash_of_a_domain_create_is_not_printed_either():
+def test_the_hash_of_a_domain_create_is_redacted_in_the_log_too():
     rri, client = backend(reply(), reply())
 
     rri.domains.create(_domain(authInfo=AuthInfo(pw="Abc2345678")))
 
     assert any("createAuthInfo1" in sent for sent in client.sent)
-    assert [loggable for sent, loggable in zip(client.sent, client.loggable) if "hash=" in sent] == [False]
+    assert ['hash="***"' in logged(sent) for sent in client.sent if "hash=" in sent] == [True]
 
 
 @pytest.mark.parametrize("code, result", [
