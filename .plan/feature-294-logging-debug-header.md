@@ -38,7 +38,9 @@ Branch `feature/294-logging-debug-header`.
 - [x] Wiring in main and create_app, CORS exposed header
 - [x] Spec text in verification-extension.md, docs (security.project.md, architecture.project.md, README)
 - [x] Checks: lint-imports (47 kept), unit (3668 passed), MTEST probe passed, smoke incl. MTEST (251 passed, 581 skipped). ansible-lint and syntax-check not installed here: the templates are checked by unit/test_deploy_config_templates.py only
-- [~] PR
+- [~] PR: draft #295, CI green except CodeQL alert #7 (tcp_client.py:85, clear-text logging of the EPP `<pw>`):
+  dismissed as false positive by the maintainer's decision (2026-12-06), the RedactingFilter on the handlers is not
+  visible to CodeQL. Waiting for the maintainer's acceptance
 
 ## Findings
 
@@ -49,6 +51,9 @@ Branch `feature/294-logging-debug-header`.
 - The debug log shows the registry's replies unreduced: a non-sponsor reading a verification process with
   `RPP-Authorization` sees the holders' handles and full verification information in `RPP-Debug-Log`, which the
   response body reduces. Documented in security.project.md; switch it on for test registries only.
+
+- The redaction is on the proxy's own root handlers only: a handler added elsewhere without the filter (pytest caplog,
+  a deployment's own log config) gets wire messages unredacted. The maintainer chose not to also filter on the loggers.
 
 ## Open questions
 
