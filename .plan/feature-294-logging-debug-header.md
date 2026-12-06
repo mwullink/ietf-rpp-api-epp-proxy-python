@@ -37,8 +37,8 @@ Branch `feature/294-logging-debug-header`.
 - [x] Debug log capture: handler, middleware, header encoding (tests first)
 - [x] Wiring in main and create_app, CORS exposed header
 - [x] Spec text in verification-extension.md, docs (security.project.md, architecture.project.md, README)
-- [~] Checks: lint-imports (47 kept), unit (3668 passed), MTEST probe passed (so the smoke run covers MTEST), smoke
-- [ ] PR
+- [x] Checks: lint-imports (47 kept), unit (3668 passed), MTEST probe passed, smoke incl. MTEST (251 passed, 581 skipped). ansible-lint and syntax-check not installed here: the templates are checked by unit/test_deploy_config_templates.py only
+- [~] PR
 
 ## Findings
 
