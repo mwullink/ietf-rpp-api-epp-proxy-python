@@ -10,7 +10,7 @@ from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from registry_adapter.common.xmlsafe.xml_helper import hardened_parser
 from registry_adapter.epp.xml.generated.epp_1_0 import Epp
 
-logger = logging.getLogger('uvicorn.error')
+logger = logging.getLogger(__name__)
 
 # An optional attribute at its schema default is left out, so the request says only what the proxy sets: a server
 # may refuse one it does not expect, as SIDN refuses secDNS urgent="false" (#243).

@@ -29,7 +29,7 @@ src/
 │   └── flows/               read_back.py, mutation_result.py, sponsor.py, {domain,contact,host,message}/
 ├── rpp/                     receiving adapter: RPP over HTTP
 │   ├── http/                app (create_app), rpp_app (RppApp), extension_paths (add_registered_paths), body_definitions, served_document,
-│   │                        document_signalling, middleware/, validators/, security/, problem, headers,
+│   │                        document_signalling, middleware/, debug_log/, validators/, security/, problem, headers,
 │   │                        context, operation, preset_signalling, preset_middleware, request_presets,
 │   │                        preset_selection, header_preset_signalling, media_type_preset_signalling, preset_header,
 │   │                        media_range, native_accept
@@ -50,7 +50,7 @@ src/
     │   ├── gateways/        EppBackend, Epp*Gateway
     │   ├── extensions/<name>/  the EPP part of an RPP extension, loaded by name (extension_part.py, member_hook(s).py)
     │   ├── idn_tables.py    lgr <-> EPP IDN table
-    │   └── refusals.py, contact_refusal.py
+    │   └── refusals.py, contact_refusal.py, log_redaction.py
     ├── sqlite/              the demo backend over SQLAlchemy: database, migrations, clients, the message queue, the
     │   │                    session (SqliteBackend); extensions/<name>/ holds the models and gateways of an extension
     ├── rri/
@@ -60,10 +60,12 @@ src/
     │   ├── gateways/        RriBackend, Rri*Gateway (hosts: every command UNIMPLEMENTED)
     │   ├── extensions/<name>/  the RRI part of an extension: its commands and gateways, loaded by name (extension_part.py)
     │   ├── result_codes.py  DENIC code → ResultCode
-    │   └── statuses.py      RRI domain status → RPP status
+    │   ├── statuses.py      RRI domain status → RPP status
+    │   └── log_redaction.py the secrets of RRI no log shows
     └── common/
         ├── session/         SerialSession: lock, re-login, retry rule
         ├── transport/       TCP client, TLS context
+        ├── redaction/       RedactingFilter, the patterns of a secret element or attribute
         └── xmlsafe/         hardened parser, decode_xml
 ```
 
@@ -258,7 +260,10 @@ flow, the port and the EPP commands of one object.
 10. **`registry_adapter/common/`:** `transport/tcp_client.py` and `transport/tls.py` carry the bytes, and
     `xmlsafe/xml_helper.py` reads XML without entities or a DTD. `TCPClient` takes the `framing`: the length prefix
     counts itself (`LENGTH_INCLUDES_HEADER`, RFC 5734, the default) or the payload only (`LENGTH_OF_PAYLOAD`, RRI),
-    and `send(message, loggable=False)` does not print a message that holds a credential.
+    and logs every message it sends and receives at DEBUG. Nothing chooses what is logged: `redaction/` holds
+    `RedactingFilter`, which `main` puts on every log handler with the secrets each protocol names
+    (`epp/log_redaction.py`, `rri/log_redaction.py`), so no log output holds them (#294, see
+    [Logging](#logging-and-the-debug-log-of-a-request)).
 11. **`registry_adapter/rri/`:** the DENIC RRI 5.0 adapter, XML only (gap Q20). `RriBackend` is the
     `RegistryBackend` over one `RriClient`; its `sponsor_id` is the RegAccId of the login, so one deployment serves
     several RegAccs. `commands/shared/rri_command.run` sends one request and turns the reply into an
@@ -282,7 +287,7 @@ flow, the port and the EPP commands of one object.
     requires. An `lgr` is
     not sent. A contact create sends the kind of the Card (PERSON or ORG, a PERSON may name its organisation); an
     update keeps the type RRI holds. A transfer request is CHPROV (`commands/domain/update.py`), with the domain's data
-    from the `rri` extension and the AuthInfo in plaintext, so it is sent with `loggable=False`; its reply has no
+    from the `rri` extension and the AuthInfo in plaintext, which the log redacts; its reply has no
     transfer state, so the gateway answers a process `serverApproved` by the gainer at the time of the reply
     ([rri-extension.md](../rri/rri-extension.md)). A contact of type REQUEST is a request contact
     (`RriRequestContactGateway`, `extensions/rri/`, the RRI part of the rri extension, which `RriBackend` gives by `extension("de.denic.rpp.rri")`), not a contact: each INFO answers 404 for a handle of the
@@ -307,6 +312,25 @@ the state of the transfer, so they need no follow-up Info. `epp_domains_Transfer
 `latest` is implemented, see [spec-issues.md](../../.spec/spec-issues.md#transfer-process). Where the backend profile
 offers an extension that adds members to `domainTransferProcess.create` (`de.denic.rpp.rri`), `domain_transfer_process` takes them
 out of the request and converts them with `domains.rpp_to_model`, as a create's, into `DomainTransfer.domain`.
+
+## Logging and the debug log of a request
+
+Every module logs to `logging.getLogger(__name__)`, never with `print` (#294). `main.configure_logging`, which `compose`
+runs, puts two handlers on the root logger, both with the `RedactingFilter` of `main.SECRETS`: a console handler at
+`rpp_log_level` (the root logger's level too), and, with `rpp_debug_log_enabled`, the `RequestLogHandler`
+(`rpp/http/debug_log/`). It then sets the loggers of `rpp_debug_log_categories` to DEBUG, so they log at DEBUG for a
+request that asks while the console still shows `rpp_log_level` and above. The redaction is on the output: whatever logs
+a message, no handler lets a secret through, so no command chooses what is logged.
+
+A request asks for its debug log in `RPP-Debug`, a Structured Field List of tokens, each a category of
+`rpp_debug_log_categories` (the loggers it takes, with those under them; `wire`, the transport, and `proxy`, by default).
+`DebugLogMiddleware`, outside Connexion's exception handling, sets a `RequestLog` in a context variable for the request;
+a2wsgi runs the Flask app in a copy of the context, so the records of the handler's thread reach it, and those of other
+requests do not. `RequestLogHandler` keeps the formatted, redacted lines of the records whose logger the request asked
+for. At the response start the middleware adds `RPP-Debug-Log`: a Byte Sequence of the gzip of the lines, the first lines
+that fit in `rpp_debug_log_max_bytes`, with the parameter `truncated` when not all do; on an error response too. A
+category the configuration does not name is ignored, and a request that names none, or an app with the debug log off,
+gets no field. Neither handlers nor flows know of it.
 
 ## RPP presets and profiles
 
@@ -514,8 +538,8 @@ of an AuthInfo2) with `AuthInfoGateways.auth_info_processes` and `auth_info_issu
 back the expiry date (a read-back that fails does not fail the create: the answer states the date asked for, if any, and the failure is logged by its code),
 and checks the sponsor of a read, because INFO of a foreign domain succeeds; the RRI part (`registry_adapter/rri/extensions/authinfo/commands/auth_info_process/`,
 `auth_info_issue/`) sends CREATE-AUTHINFO1 with `expire` (`YYYYMMDD`), reads the last valid day from `domain:authInfo1` (the instant of expiry less a microsecond, in its offset, `24:00:00` taken as the next midnight; a value it cannot read is an AuthInfo1 without a date, logged by the field name),
-and maps the refusals of `expire` (`63391068618`, `63391068603`) to 400 `02004`. A command that holds a hash or a secret is sent with `loggable=False`: the
-shared CREATE-AUTHINFO1 (domain create, PUT, PATCH and the process) and CHPROV. The extension's profile leaves `domainName.processes.authInfoProcess.operations` and
+and maps the refusals of `expire` (`63391068618`, `63391068603`) to 400 `02004`. The log redacts the hash of the
+shared CREATE-AUTHINFO1 (domain create, PUT, PATCH and the process) and the AuthInfo of CHPROV. The extension's profile leaves `domainName.processes.authInfoProcess.operations` and
 `domainName.processes.authInfoIssueProcess.operations` are read by the test selectors only.
 
 The `releaseProcess` (create only, #252, the release extension since #263) is TRANSIT: `ReleaseGateways.releases`, `extensions/release/core/flows/release_flows.py` (the result holds the `Release` that applied) and `registry_adapter/rri/extensions/release/commands/release/create.py`, which always sends `disconnect` and maps the refusal of a `failed` domain (`53000080012`, class 5, otherwise a 500) to 409 `02304`. The response is 200 without a `Location`; every other operation of the path family answers 501 `02101`, as for `authInfoIssueProcess`. Its profile leaf is `domainName.processes.releaseProcess.operations`.
@@ -533,8 +557,7 @@ of `VerificationInformation` records. Its RRI part (`registry_adapter/rri/extens
 `same_contact` compares both in the same form, so a PUT that changes only the records is sent and one that repeats the read is not. A `fields` hook of `MEMBERS["contact"]` may raise `UnsupportedFeature` (the date of a record that cannot be stated at `+01:00`: 400 `02005`), which `RriContactGateway` answers as a refusal before it sends the command (a PUT reads the contact first, so that is after one INFO); a `ValueError` on the stored side only means the record cannot be put in the form of a request, and the UPDATE is still sent. The `verificationProcess` is a Process Object of the domain name that is only read
 (`extensions/verification/core/flows/verification_process_flows.py`): the gateway (`VerificationGateways.verification_processes`, the RRI part `registry_adapter/rri/extensions/verification/`, whose recursive INFO no other extension uses) does a recursive domain INFO with `domain:authInfo` from `RPP-Authorization`, and the flow refuses another client
 without it (403 `02201`), answers a domain without a deadline or without a holder 404 `02303` (the latter logged without values), and reduces the process for a client other than the sponsor itself (`VerificationProcess.reduced`: no handles,
-claims and result only), whatever the gateway returned. Nothing that carries verification data is printed: contact CREATE/UPDATE with blocks, contact INFO and the recursive domain INFO go with `loggable=False`, which
-`SerialSession` now passes to the reply too (`TCPClient.receive(loggable=False)`).
+claims and result only), whatever the gateway returned. The log shows verification data as it is, as other personal data (#294): only secrets are redacted.
 
 Messages are in `rpp/handlers/message/message_handlers.py`. `GET /messages` is EPP `poll req`,
 `DELETE /messages/{id}` is `poll ack`, and `GET /messages/{id}` is `poll req` followed by a comparison of ids in

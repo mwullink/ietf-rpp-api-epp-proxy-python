@@ -10,9 +10,9 @@ def rri_contact_update(client, handle: str, contact_type: ContactType, wanted, v
                        extension_fields: dict | None = None):
     """UPDATE: the full contact. What is left out is deleted, so the verification data read before is sent again
     (gap §4.5), unless `extension_fields` (what an extension adds to the command, here the verification information of
-    the request) state it. A command that carries verification data is not printed."""
+    the request) state it."""
     fields = {"verification_information": list(verification or []), **(extension_fields or {})}
-    return run(client, client_transaction_id, codes=CONTACT_CODES, write=True, loggable=not fields["verification_information"],
+    return run(client, client_transaction_id, codes=CONTACT_CODES, write=True,
                update=Update(handle=handle, **fields_of(contact_type, wanted.name, wanted.organisationName, wanted.address,
                                                         wanted.email, wanted.phone), **fields))
 

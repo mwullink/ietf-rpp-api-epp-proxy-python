@@ -15,6 +15,7 @@ cp -v .spec/authinfo-extension.schema.json ./src/extensions/authinfo/rpp/schema/
 cp -v .spec/release-extension.schema.json ./src/extensions/release/rpp/schema/
 cp -v .spec/verification-extension.schema.json ./src/extensions/verification/rpp/schema/
 cp -v .spec/delegation-check-extension.schema.json ./src/extensions/delegation_check/rpp/schema/
+cp -v .spec/sidn-epp-extension.schema.json ./src/extensions/sidn_epp/rpp/schema/
 # The Profile Schema of the EPP Compatibility Profile, from draft-kowalik-rpp-epp-compatibility.
 cp -v .spec/epp-compatibility-profile.schema.json ./src/rpp/schema/schemas/profiles/epp-compatibility.schema.json
 # The demo extension of the SQLite backend, described in docs/demo/planets-extension.md.

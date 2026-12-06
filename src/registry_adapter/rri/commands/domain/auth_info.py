@@ -26,9 +26,9 @@ def rri_create_auth_info1(client, name: str, password: str, client_transaction_i
                           expire: str | None = None, codes: dict | None = None):
     """CREATE-AUTHINFO1 with the SHA-256 of the password: RRI never holds the password itself. Its lifetime is the
     registry's default (gap Q4) unless `expire` (`YYYYMMDD`) says otherwise. The hash of a short secret can be guessed,
-    so the request is not printed."""
+    so the log redacts it (#294)."""
     digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
-    return run(client, client_transaction_id, write=True, n=n, loggable=False, codes=codes,
+    return run(client, client_transaction_id, write=True, n=n, codes=codes,
                create_auth_info1=CreateAuthInfo1(**domain_names(name), hash=digest, expire=expire))
 
 

@@ -1,3 +1,4 @@
+import logging
 import struct
 
 import pytest
@@ -125,10 +126,25 @@ def test_unknown_framing_is_refused():
         TCPClient("host", 700, framing="other")
 
 
-def test_a_message_with_a_credential_is_not_printed(capsys):
+def test_a_sent_and_a_received_message_are_logged_at_debug_by_the_transport(caplog):
+    client = TCPClient("host", 700, framing=LENGTH_OF_PAYLOAD)
+    client.socket = FakeSocket(b"")
+    client.socket.data = struct.pack('>L', 6) + b"<ok/>\n"
+    client.socket.sendall = lambda data: None
+
+    with caplog.at_level(logging.DEBUG, logger="registry_adapter.common.transport.tcp_client"):
+        client.send("<hello/>")
+        client.receive()
+
+    messages = [(r.name, r.levelno, r.getMessage()) for r in caplog.records]
+    assert ("registry_adapter.common.transport.tcp_client", logging.DEBUG, "Sent message: <hello/>") in messages
+    assert ("registry_adapter.common.transport.tcp_client", logging.DEBUG, "Received message: <ok/>\n") in messages
+
+
+def test_the_transport_prints_nothing(capsys):
     client = TCPClient("host", 700, framing=LENGTH_OF_PAYLOAD)
     client.socket = RecordingSocket()
 
-    client.send("<password>secret</password>", loggable=False)
+    client.send("<a/>")
 
-    assert "secret" not in capsys.readouterr().out
+    assert capsys.readouterr().out == ""

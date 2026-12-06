@@ -15,7 +15,7 @@ from rpp.http.problem import raise_registry_error
 from rpp.mapping.message import messages
 from rpp.schema.extensions import message_types_outside
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 XML_FORBIDDEN = re.compile("[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 

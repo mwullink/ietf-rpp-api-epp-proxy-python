@@ -6,6 +6,20 @@
 # request that names none gets the `default_preset` of rpp_backend_profile.
 rpp_preset_signalling: header
 
+# What the proxy logs (#294). The console shows the records at rpp_log_level and above (DEBUG, INFO, WARNING, ERROR,
+# CRITICAL); the exchanges with the registry are logged at DEBUG. Every log redacts the secrets of the registry protocols.
+rpp_log_level: INFO
+# Whether a client gets the debug log of its request: a request that names categories in RPP-Debug (a Structured Field
+# List of tokens) gets what their loggers logged while it was handled in RPP-Debug-Log of the response (a Byte Sequence
+# of the gzip of the lines, `;truncated` when they do not all fit in rpp_debug_log_max_bytes). Off by default: the log
+# shows the registry's data of the request to the client that sent it.
+rpp_debug_log_enabled: false
+rpp_debug_log_max_bytes: 8192
+# The categories RPP-Debug can name, and the loggers each takes, with the loggers under them.
+rpp_debug_log_categories:
+  wire: [registry_adapter.common.transport]   # the exchanges with the registry
+  proxy: [api_docs, core, extensions, main, registration, registry_adapter, registry_setup, rpp, settings]
+
 # What the discovery document (GET /.well-known/rpp) states. Without all four (rpp_tlds and rpp_environment_name come
 # from the backend and the environment), or with a value of the wrong shape, it answers 500. The values are
 # placeholders for the test deployments: an operator MUST replace them.

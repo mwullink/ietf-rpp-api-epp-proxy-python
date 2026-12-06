@@ -5,10 +5,8 @@ from registry_adapter.rri.xml.generated.contact_5_0 import Create
 
 
 def rri_contact_create(client, contact: Contact, client_transaction_id=None, extension_fields: dict | None = None):
-    """CREATE. `extension_fields` are the fields of the command that extensions add (the verification information); a command
-    that carries them is not printed."""
+    """CREATE. `extension_fields` are the fields of the command that extensions add (the verification information)."""
     extension_fields = extension_fields or {}
-    return run(client, client_transaction_id, codes=CONTACT_CODES, write=True,
-               loggable=not any(extension_fields.values()), create=Create(
+    return run(client, client_transaction_id, codes=CONTACT_CODES, write=True, create=Create(
         handle=contact.id, **fields_of(contact.type, contact.name, contact.organisationName, contact.address,
                                        contact.email, contact.phone), **extension_fields))

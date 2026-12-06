@@ -27,14 +27,13 @@ class FakeTransport:
         closed, self.closed = self.closed, False
         return closed
 
-    def send(self, message, loggable=True):
+    def send(self, message):
         if self.fail_send:
             self.fail_send -= 1
             raise OSError("broken pipe")
         self.sent.append(message)
-        self.logged.append(loggable)
 
-    def receive(self, loggable=True):
+    def receive(self):
         return self.replies.pop(0)
 
 
@@ -42,14 +41,13 @@ CHECK = RegistryRequest(registry_denic_de_domain_5_0_check=Check(handle="x.de"))
 
 
 @pytest.mark.pyversions
-def test_login_is_the_first_request_and_holds_the_credentials_unlogged():
+def test_login_is_the_first_request_and_holds_the_credentials():
     transport = FakeTransport([reply(), reply()])
     client = RriClient(transport, "DENIC-1000022-RRI", "s3cret")
 
     client.send(CHECK)
 
     assert "<login><user>DENIC-1000022-RRI</user><password>s3cret</password></login>" in transport.sent[0]
-    assert transport.logged == [False, True]
     assert client.connected and client.regacc_id == "DENIC-1000022"
 
 

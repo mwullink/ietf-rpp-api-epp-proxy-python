@@ -12,6 +12,8 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from core.capabilities.backend_profile import BackendProfile
+from rpp.http.debug_log.debug_log_header import RESPONSE_HEADER as DEBUG_LOG_HEADER
+from rpp.http.debug_log.debug_log_middleware import DebugLogMiddleware
 from rpp.http.context import BACKEND_PROFILE, DISCOVERY_SETTINGS, OFFERED_PRESETS, PRESET_SCHEMAS, REQUEST_PRESETS
 from rpp.http.middleware.body_buffering_middleware import BodyBufferingMiddleware
 from rpp.http.problem import handle_http_exception, handle_rpp_error
@@ -39,7 +41,7 @@ from rpp.schema.preset_schemas import PresetSchemas
 OPENAPI_SPEC = Path(__file__).parent.parent / "openapi.yaml"
 
 # The response headers of the proxy that are not CORS-safelisted, which a browser client of another origin reads
-EXPOSED_HEADERS = ["RPP-Cltrid", "RPP-Svtrid", "RPP-Code", "RPP-Queue-Size", "RPP-Preset", "Location"]
+EXPOSED_HEADERS = ["RPP-Cltrid", "RPP-Svtrid", "RPP-Code", "RPP-Queue-Size", "RPP-Preset", "Location", DEBUG_LOG_HEADER]
 
 
 @cache
@@ -112,7 +114,7 @@ def preset_documents(spec, presets: OfferedPresets, preset_schemas: PresetSchema
 
 
 def create_app(sessions, profile: BackendProfile, discovery_settings=None, signalling=HEADER_SIGNALLING,
-               registry: ExtensionRegistry | None = None, openapi_settings=None):
+               registry: ExtensionRegistry | None = None, openapi_settings=None, debug_log_settings=None):
     """
     Builds the application.
 
@@ -127,6 +129,8 @@ def create_app(sessions, profile: BackendProfile, discovery_settings=None, signa
             only its. Without it the app is the drafts' and the extensions of the proxy's own.
         openapi_settings: Has rpp_openapi_omit_unheld_objects and rpp_openapi_omit_unimplemented, what the OpenAPI document
             served leaves out. None leaves out nothing, as the drafts' API contract has it.
+        debug_log_settings: Has rpp_debug_log_enabled, rpp_debug_log_categories and rpp_debug_log_max_bytes: whether a
+            request gets the debug log it asks for in `RPP-Debug` (#294), of which loggers, and how long. None: no request.
     """
     registry = registry or ExtensionRegistry()
     check_known(profile.extensions)
@@ -162,6 +166,11 @@ def create_app(sessions, profile: BackendProfile, discovery_settings=None, signa
     app.add_middleware(PresetMiddleware, position=MiddlewarePosition.BEFORE_VALIDATION,
                        signalling=method, request_presets=request_presets,
                        extensions=presets.extension_ids())
+    if getattr(debug_log_settings, "rpp_debug_log_enabled", False):
+        # Outside the exception handling, so that the response to an error carries the log too.
+        app.add_middleware(DebugLogMiddleware, position=MiddlewarePosition.BEFORE_EXCEPTION,
+                           categories=debug_log_settings.rpp_debug_log_categories,
+                           max_bytes=debug_log_settings.rpp_debug_log_max_bytes)
     app.add_middleware(
         CORSMiddleware,
         position=MiddlewarePosition.BEFORE_EXCEPTION,

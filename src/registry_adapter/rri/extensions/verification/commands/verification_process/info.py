@@ -42,8 +42,8 @@ def verification_process_from_rri(data: InfoData) -> VerificationProcess:
 
 
 def rri_verification_process_info(client, name: str, authorization: AuthInfo | None, client_transaction_id=None):
-    """Domain INFO with `recursive="true"`, with the Object Authorisation of the request as `domain:authInfo`. The request and
-    the reply carry personal data, verification information and the authorisation, so neither is printed."""
-    return run(client, client_transaction_id, write=False, loggable=False,
+    """Domain INFO with `recursive="true"`, with the Object Authorisation of the request as `domain:authInfo`, which the log
+    redacts (#294)."""
+    return run(client, client_transaction_id, write=False,
                payload_of=lambda transaction: verification_process_from_rri(data_of(transaction, InfoData)),
                info_1=Info(**domain_names(name), recursive=True, auth_info=authorization.pw if authorization else None))

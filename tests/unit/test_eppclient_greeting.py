@@ -42,7 +42,7 @@ class ScriptedTransport:
     def closed_by_peer(self):
         return False
 
-    def receive(self, loggable=True):
+    def receive(self):
         return self.received.pop(0)
 
     def disconnect(self):

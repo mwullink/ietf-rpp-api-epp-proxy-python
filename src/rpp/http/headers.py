@@ -7,7 +7,7 @@ from connexion import request
 from core.result.operation_response import OperationResponse
 from core.result.result_code import ResultCode
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 PRINTABLE_ASCII = re.compile(r"[\x20-\x7e]+")
 

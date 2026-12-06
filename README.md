@@ -51,6 +51,17 @@ Requests to what they leave out still answer 501.
 The username and password of HTTP Basic are the EPP login (`clID`/`pw`), and every request needs an `RPP-Cltrid`
 header with a new value.
 
+The proxy logs to the console at `rpp_log_level` (`INFO` by default), the exchanges with the registry at `DEBUG`, with
+the passwords and AuthInfo of EPP and RRI redacted. With `rpp_debug_log_enabled: true` a client can ask for the log of
+its own request: `RPP-Debug: wire` (the exchanges with the registry) or `proxy` (everything the proxy logs), a list of
+the categories of `rpp_debug_log_categories`, and the response carries the lines in `RPP-Debug-Log`, the gzip of the
+lines as a Structured Field Byte Sequence (base64 between colons), cut to `rpp_debug_log_max_bytes` with `;truncated`:
+
+```bash
+curl -si -u user:pass -H 'RPP-Cltrid: c1' -H 'RPP-Debug: wire' http://127.0.0.1:8000/domainNames/example.de \
+  | sed -n 's/^RPP-Debug-Log: :\([^:]*\):.*/\1/ip' | base64 -d | gunzip
+```
+
 ## EPP or RRI behind the API
 
 `rpp_backend` in the config file chooses the protocol the proxy speaks to the registry:

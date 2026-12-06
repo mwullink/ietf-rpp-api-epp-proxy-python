@@ -6,6 +6,7 @@ import re
 
 import pytest
 
+from tests.helper.logged import logged
 from tests.helper.fake_rri_client import error, reply
 from tests.unit.test_presets_wire import BASE, rri_client
 from tests.unit.test_rri_adapter import DOMAIN_INFO, NAME
@@ -53,12 +54,12 @@ def test_create_without_an_expiry_date_leaves_it_to_the_registry():
     assert response.json()["expiryDate"] == STATED
 
 
-def test_create_does_not_print_the_hash_or_return_the_secret():
+def test_create_redacts_the_hash_in_the_log_and_does_not_return_the_secret():
     client, clients = setup(reply(), DOMAIN_INFO)
 
     response = client.post(URL, json=CREATE, headers=BODY_HEADERS)
 
-    assert clients[0].loggable[0] is False
+    assert 'hash="***"' in logged(clients[0].sent[0])
     assert SECRET not in response.text and "authInfo" not in response.json()
 
 

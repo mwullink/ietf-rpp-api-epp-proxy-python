@@ -8,7 +8,7 @@ the proxy reads `environments/epp-docker.yaml`.
 | `protocols/` | How the proxy speaks to a registry: `rpp_backend` and the protocol's client settings | `rri.yaml`: port 51131, TLS |
 | `backends/` | What one registry server holds: its profile and presets, LGRs, TLDs; includes its protocol | `rri.yaml`: DENIC |
 | `environments/` | One deployment of a backend: host, TLS verification, discovery; includes `common.yaml` and its backend | `rri-mtest.yaml` |
-| `common.yaml` | What every test deployment shares: the default signalling, the discovery placeholders, and every path of `rpp_protocol_config` as null | |
+| `common.yaml` | What every test deployment shares: the default signalling, the logging (`rpp_log_level`, `rpp_debug_log_*`), the discovery placeholders, and every path of `rpp_protocol_config` as null | |
 
 `rpp_protocol_config` is what the registry does where its protocol leaves the choice to the server: authInfo rules,
 contact limits, transition periods. The proxy does not use it; the integration suite selects its cases and times its

@@ -5,6 +5,7 @@ import base64
 import pytest
 
 from rpp.mapping.shared.rpp_authorization import MALFORMED
+from tests.helper.logged import logged
 from tests.helper.fake_rri_client import error, reply
 from tests.helper.presets import BASE
 from tests.unit.test_preset_header_wire import named
@@ -78,7 +79,6 @@ def test_the_sponsor_reads_the_deadlines_and_the_holders_in_full():
     sent = clients[0].sent[0]
     assert '<domain:info recursive="true">' in sent or 'recursive="true"' in sent
     assert "<domain:authInfo>" not in sent
-    assert clients[0].loggable == [False]
 
 
 def test_another_client_with_object_authorisation_reads_it_reduced_and_sends_the_value_as_authinfo():
@@ -94,7 +94,7 @@ def test_another_client_with_object_authorisation_reads_it_reduced_and_sends_the
                      "verifications": [{"@type": "verificationInformation", "claims": ["name"], "result": "failed"}]},
                     {"@type": "holderVerification"}]}
     assert f"<domain:authInfo>{SECRET}</domain:authInfo>" in clients[0].sent[0]
-    assert clients[0].loggable == [False]
+    assert SECRET not in logged(clients[0].sent[0])
 
 
 def test_another_client_gets_no_more_than_the_claims_and_the_result_whatever_the_registry_returns():
