@@ -30,14 +30,14 @@ Branch `feature/294-logging-debug-header`.
 ## Tasks
 
 - [x] Issue #294, branch, mutex
-- [~] Plan
-- [ ] Redaction filter and patterns (tests first)
-- [ ] print → logging, `loggable` removed, `uvicorn.error` loggers → `__name__`
-- [ ] Settings section and configuration keys (common.yaml, deploy templates, config README)
-- [ ] Debug log capture: handler, middleware, header encoding (tests first)
-- [ ] Wiring in main and create_app, CORS exposed header
-- [ ] Spec text in verification-extension.md, docs (security.project.md, architecture.project.md, README)
-- [ ] Checks: lint-imports, unit, smoke (MTEST probe first: rri adapter changes)
+- [x] Plan
+- [x] Redaction filter and patterns (tests first)
+- [x] print → logging, `loggable` removed, `uvicorn.error` loggers → `__name__`
+- [x] Settings section and configuration keys (common.yaml, deploy templates, config README)
+- [x] Debug log capture: handler, middleware, header encoding (tests first)
+- [x] Wiring in main and create_app, CORS exposed header
+- [x] Spec text in verification-extension.md, docs (security.project.md, architecture.project.md, README)
+- [~] Checks: lint-imports (47 kept), unit (3668 passed), MTEST probe passed (so the smoke run covers MTEST), smoke
 - [ ] PR
 
 ## Findings
@@ -45,6 +45,10 @@ Branch `feature/294-logging-debug-header`.
 - The EPP login `<pw>` is printed today by `TCPClient.send` (`_send_login` is not sent `loggable=False`): #14.
 - a2wsgi runs the Flask handler in `contextvars.copy_context()`, so a context variable set by an ASGI middleware reaches
   the handler thread.
+
+- The debug log shows the registry's replies unreduced: a non-sponsor reading a verification process with
+  `RPP-Authorization` sees the holders' handles and full verification information in `RPP-Debug-Log`, which the
+  response body reduces. Documented in security.project.md; switch it on for test registries only.
 
 ## Open questions
 
