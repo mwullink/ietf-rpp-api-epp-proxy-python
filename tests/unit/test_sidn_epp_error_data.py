@@ -1,4 +1,4 @@
-"""The `registryCode` and `registryReason` the SIDN EPP extension adds to the error object (docs/extensions/sidn-epp-extension.md)."""
+"""The error object the SIDN EPP extension adds to `errors` (docs/extensions/sidn-epp-extension.md)."""
 import json
 from types import SimpleNamespace
 
@@ -32,13 +32,13 @@ def ext_value(cira: str | None, reason: str | None = "Domain name is reserved") 
 
 def rendered(response, active: tuple[str, ...]) -> dict:
     exc = _raise(response)
-    selected = SimpleNamespace(request=SimpleNamespace(extension_ids=active))
+    selected = SimpleNamespace(request=SimpleNamespace(id="test-preset", extension_ids=active))
     request = SimpleNamespace(
         context={SELECTED_PRESET: selected, SIGNALLING: SimpleNamespace(problem_headers=lambda _, headers: headers)},
         headers={},
     )
     body = handle_rpp_error(request, exc).body
-    return json.loads(body)["errors"][0]
+    return json.loads(body)["errors"]
 
 
 def _raise(response) -> ProblemException:
@@ -50,27 +50,28 @@ def _raise(response) -> ProblemException:
 def test_the_cira_code_and_reason_are_read_from_the_ext_value():
     response = get_epp_error_response(reply(ext_value("8001")), "cl-1")
 
-    assert response.extension_data == {EXTENSION_ID: {"registryCode": 8001, "registryReason": "Domain name is reserved"}}
+    assert response.extension_data == {
+        EXTENSION_ID: {"type": "urn:nl:sidn:rpp:error", "result": 8001, "reason": "Domain name is reserved"}}
 
 
-def test_the_error_object_has_the_members_and_keeps_its_own_reason_when_the_extension_is_active():
-    error = rendered(get_epp_error_response(reply(ext_value("8001")), "cl-1"), (EXTENSION_ID,))
+def test_the_answer_has_a_second_error_object_when_the_extension_is_active():
+    first, second = rendered(get_epp_error_response(reply(ext_value("8001")), "cl-1"), (EXTENSION_ID,))
 
-    assert error["registryCode"] == 8001 and error["registryReason"] == "Domain name is reserved"
-    assert error["reason"] == "Parameter value policy error"
+    assert first == {"type": "urn:ietf:params:rpp:error", "result": "02306", "reason": "Parameter value policy error"}
+    assert second == {"type": "urn:nl:sidn:rpp:error", "result": 8001, "reason": "Domain name is reserved"}
 
 
-def test_the_error_object_has_no_members_when_the_extension_is_not_active():
-    error = rendered(get_epp_error_response(reply(ext_value("8001")), "cl-1"), ())
+def test_the_answer_has_one_error_object_when_the_extension_is_not_active():
+    errors = rendered(get_epp_error_response(reply(ext_value("8001")), "cl-1"), ())
 
-    assert "registryCode" not in error and "registryReason" not in error
+    assert [error["type"] for error in errors] == ["urn:ietf:params:rpp:error"]
 
 
 def test_a_reply_without_ext_value_adds_nothing():
     response = get_epp_error_response(reply(), "cl-1")
 
     assert response.extension_data == {}
-    assert "registryCode" not in rendered(response, (EXTENSION_ID,))
+    assert len(rendered(response, (EXTENSION_ID,))) == 1
 
 
 @pytest.mark.parametrize("value", [ext_value(None), ext_value("abc")])
@@ -78,13 +79,39 @@ def test_an_ext_value_without_a_numeric_cira_code_adds_nothing(value):
     assert get_epp_error_response(reply(value), "cl-1").extension_data == {}
 
 
-def test_the_reason_is_left_out_when_the_ext_value_has_none():
+def test_the_reason_of_the_first_error_is_used_when_the_ext_value_has_none():
     response = get_epp_error_response(reply(ext_value("8001", reason=None)), "cl-1")
 
-    assert response.extension_data == {EXTENSION_ID: {"registryCode": 8001}}
+    assert response.extension_data == {EXTENSION_ID: {"type": "urn:nl:sidn:rpp:error", "result": 8001}}
+    assert rendered(response, (EXTENSION_ID,))[1]["reason"] == "Parameter value policy error"
 
 
 def test_only_the_first_ext_value_is_read():
     response = get_epp_error_response(reply(ext_value("8001") + ext_value("8002", "other")), "cl-1")
 
-    assert response.extension_data[EXTENSION_ID]["registryCode"] == 8001
+    assert response.extension_data[EXTENSION_ID]["result"] == 8001
+
+
+def test_an_error_carries_the_preset_when_the_server_sends_no_scope_extensions():
+    """uvicorn sends no `extensions` in the ASGI scope (the Starlette test client does): the error handler still sees the
+    request's preset."""
+    import asyncio
+
+    import httpx
+
+    from core.session.session_pool import SessionPool
+    from rpp.http.app import create_app
+    from tests.helper.epp_backends import epp_backends
+    from tests.helper.fake_epp_client import FakeEppClient
+    from tests.helper.profiles import EPP_PROFILE
+    from tests.unit.test_host_wire import AUTH, BASE_PRESET, NAME, error
+
+    app = create_app(SessionPool(epp_backends(lambda u, p: FakeEppClient(u, p, replies=(error(2303),)))), EPP_PROFILE)
+
+    async def get():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
+            return await client.get(f"/hosts/{NAME}", headers={**AUTH, **BASE_PRESET})
+
+    response = asyncio.run(get())
+    assert response.status_code == 404
+    assert response.headers["RPP-Preset"] == BASE_PRESET["RPP-Preset"]

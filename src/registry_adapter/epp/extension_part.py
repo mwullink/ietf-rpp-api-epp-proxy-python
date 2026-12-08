@@ -17,7 +17,7 @@ class EppExtensionPart:
     which the login names where the greeting offers them), and may have `gateways(client, ns_map, parts)` (an extension with
     objects, processes or handlers; `parts` are those of every extension of the backend, for the hooks of other extensions) and
     `MEMBERS`: the `MemberHook`s by object (`domainName`, `contact`, `host`), which the object's gateway calls through
-    `MemberHooks`. It may also have `ERROR_DATA(result)`, which reads the members the extension adds to the error object from
+    `MemberHooks`. It may also have `ERROR_DATA(result)`, which reads the error object the extension adds to `errors` from
     the `<result>` of an error reply (a dict, empty for none)."""
     extension_id: str
     epp_extensions: tuple[EppExtension, ...]

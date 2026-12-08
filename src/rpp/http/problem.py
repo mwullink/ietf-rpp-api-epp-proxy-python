@@ -1,3 +1,4 @@
+import logging
 from http import HTTPStatus
 
 from connexion import ProblemException
@@ -10,6 +11,8 @@ from core.result.result_code import ResultCode
 from rpp.http.headers import problem_headers
 from rpp.http.preset_middleware import SELECTED_PRESET, SIGNALLING
 from rpp.schema.profile_constraint_violation import ProfileConstraintViolation
+
+logger = logging.getLogger(__name__)
 
 RPP_ERROR_TYPE = "urn:ietf:params:rpp:error"
 
@@ -74,18 +77,29 @@ def profile_constraint_problem(violation: ProfileConstraintViolation) -> Problem
     return problem_exception
 
 
-def _error(exc: ProblemException, headers: dict, active_extensions=()) -> dict:
+def _error(exc: ProblemException, headers: dict) -> dict:
     error = {"type": RPP_ERROR_TYPE, "result": headers["RPP-Code"], "reason": exc.detail or exc.title}
     violation = getattr(exc, "profile_violation", None)
     if violation is not None:
         error["paths"] = [violation.path]
         if violation.profile is not None:
             error["profile"] = violation.profile
-    # Core §9: an extension may add members to the error object, which only a request it is active for gets.
-    for extension_id, members in (getattr(exc, "extension_data", None) or {}).items():
-        if extension_id in active_extensions:
-            error.update(members)
     return error
+
+
+def _errors(exc: ProblemException, headers: dict, active_extensions=(), preset=None) -> list[dict]:
+    """The error object of the answer, then one of each extension that gave one and is active for the request (core §9: the
+    `errors` array may hold several). An extension's object has the members of an error object, and the reason of the
+    first one where it gave none."""
+    first = _error(exc, headers)
+    errors = [first]
+    for extension_id, member in (getattr(exc, "extension_data", None) or {}).items():
+        if extension_id in active_extensions:
+            errors.append({"reason": first["reason"], **member})
+        else:
+            logger.debug("The error object of %s is left out: it is not active for the request (preset: %s, active: %s)",
+                         extension_id, preset, list(active_extensions))
+    return errors
 
 
 def handle_rpp_error(request: ConnexionRequest, exc: ProblemException) -> ConnexionResponse:
@@ -103,7 +117,8 @@ def handle_rpp_error(request: ConnexionRequest, exc: ProblemException) -> Connex
         type=RPP_ERROR_TYPE,
         instance=exc.instance,
         headers=headers,
-        ext={"errors": [_error(exc, headers, selected.request.extension_ids if selected is not None else ())]},
+        ext={"errors": _errors(exc, headers, selected.request.extension_ids if selected is not None else (),
+                               selected.request.id if selected is not None else None)},
     )
 
 
