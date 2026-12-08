@@ -12,6 +12,8 @@ FURY = EppExtension(uri="urn:ietf:params:xml:ns:fury-2.1", prefix="fury")
 
 EPP_EXTENSIONS = (FURY,)
 
+EPP_NS = "urn:ietf:params:xml:ns:epp-1.0"
+
 
 def _values(properties) -> dict[str, str]:
     return properties.values if isinstance(properties, Properties) else {}
@@ -48,6 +50,23 @@ class PropertyHooks:
         for prop in (info.properties.property if info is not None and info.properties is not None else []):
             values[prop.key] = prop.value[0].value if prop.value else ""
         return Properties(values=values)
+
+
+def ERROR_DATA(result) -> dict:
+    """The Fury `ciraCode` of the first `<extValue>` of an error, as `registryCode`, with the `<reason>` of that `extValue`
+    as `registryReason`. An `extValue` without a numeric `ciraCode` adds nothing."""
+    ext_value = result.find(f"{{{EPP_NS}}}extValue")
+    if ext_value is None:
+        return {}
+    code = ext_value.find(f"{{{EPP_NS}}}value/{{{FURY.uri}}}ciraCode")
+    text = code.text.strip() if code is not None and code.text else ""
+    if not text.isdigit():
+        return {}
+    members = {"registryCode": int(text)}
+    reason = ext_value.findtext(f"{{{EPP_NS}}}reason")
+    if reason:
+        members["registryReason"] = reason
+    return members
 
 
 _HOOKS = PropertyHooks()

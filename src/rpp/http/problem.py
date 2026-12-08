@@ -48,12 +48,14 @@ def http_status(code: ResultCode) -> int:
 
 def raise_registry_error(resp: ErrorResponse):
     """Translates an error of the registry, or a refusal before any command, into a Problem Detail."""
-    raise ProblemException(
+    problem_exception = ProblemException(
         status=http_status(resp.code),
         title=resp.code.value[1],
         detail=f"{resp.registry_code} {resp.msg}" if getattr(resp, "registry_code", None) else resp.msg,
         headers=problem_headers(resp.code, resp.server_transaction_id),
     )
+    problem_exception.extension_data = getattr(resp, "extension_data", None) or {}
+    raise problem_exception
 
 
 def _default_result(status: int) -> ResultCode:
@@ -72,13 +74,17 @@ def profile_constraint_problem(violation: ProfileConstraintViolation) -> Problem
     return problem_exception
 
 
-def _error(exc: ProblemException, headers: dict) -> dict:
+def _error(exc: ProblemException, headers: dict, active_extensions=()) -> dict:
     error = {"type": RPP_ERROR_TYPE, "result": headers["RPP-Code"], "reason": exc.detail or exc.title}
     violation = getattr(exc, "profile_violation", None)
     if violation is not None:
         error["paths"] = [violation.path]
         if violation.profile is not None:
             error["profile"] = violation.profile
+    # Core §9: an extension may add members to the error object, which only a request it is active for gets.
+    for extension_id, members in (getattr(exc, "extension_data", None) or {}).items():
+        if extension_id in active_extensions:
+            error.update(members)
     return error
 
 
@@ -97,7 +103,7 @@ def handle_rpp_error(request: ConnexionRequest, exc: ProblemException) -> Connex
         type=RPP_ERROR_TYPE,
         instance=exc.instance,
         headers=headers,
-        ext={"errors": [_error(exc, headers)]},
+        ext={"errors": [_error(exc, headers, selected.request.extension_ids if selected is not None else ())]},
     )
 
 
