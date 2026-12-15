@@ -3,6 +3,8 @@
 Extension id: `nl.sidn.rpp.epp`, version 0.1.0. Schema: [sidn-epp-extension.schema.json](../../.spec/sidn-epp-extension.schema.json).
 Preset: `nl.sidn.rpp.preset.sidn-epp-compatible`.
 
+TODO: rename to extension to "hello-registry"
+
 ## Purpose
 
 The extension carries the properties of the CIRA Fury-2.1 EPP extension
